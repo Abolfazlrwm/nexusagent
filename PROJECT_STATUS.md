@@ -37,7 +37,7 @@ where to resume without re-reading the entire history.
 - 1434 tests, all passing.
 - `ruff check .` and `ruff format --check .` — clean.
 - `mypy --strict` — clean.
-- `pytest` enforces a coverage floor of 95% (currently ~99.5%).
+- `pytest` enforces a coverage floor of 95% (currently ~99%).
 - `python scripts/check.py` — passes.
 - No known bugs, no known regressions, no unfinished/half-done code.
 
