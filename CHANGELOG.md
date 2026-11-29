@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-11-29
+
+### Added
+
+- **The demo brain's knowledge sheet grows from 16 to 25 entries**
+  (ADR 0017 discipline, behavior only — no public surface change,
+  still 41 root names). New closed, verifiable facts: the speed of
+  sound (343 m/s in air at 20 °C, plus the thunder-lag rule of thumb),
+  the freezing point of water (0 °C, and why salt melts ice),
+  Shakespeare's plays (Hamlet, Macbeth, Romeo and Juliet → William
+  Shakespeare), the largest planet (Jupiter, with the Great Red Spot),
+  the largest desert (Antarctica — polar deserts count), the deepest
+  point of the ocean (Challenger Deep, ~10,935 m), the age of the
+  Earth (4.54 billion years, radiometric dating), the element count
+  (118 on the periodic table, first 94 natural) and the tallest animal
+  (the giraffe, ~5.5 m, seven neck vertebrae like ours). Specific
+  entries stay ordered before general ones so keyword-score ties keep
+  answering precisely: "the largest planet" is asked, Jupiter wins the
+  tie against the eight-planets entry. 16 new did-you-mean suggestion
+  words (sound, thunder, freezing, freeze, shakespeare, hamlet, macbeth,
+  jupiter, desert, sahara, mariana, trench, earth, elements, element,
+  giraffe). 16 new tests
+  (1418 → 1434) including the two tie-discipline tests, a
+  sound-vs-light crossfire test and near-miss suggestions for the new
+  topics.
+
 ## [1.9.1] - 2026-11-26
 
 ### Fixed
