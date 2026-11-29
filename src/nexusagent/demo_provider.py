@@ -15,8 +15,9 @@ What it does, honestly:
 - **A small fact sheet** answers a few closed questions exactly —
   colors chief among them (``"what color is the sky?"`` gets Rayleigh
   scattering, not an echo), and since v1.8.0 a keyword-scored
-  knowledge sheet beside it: chess, space, the human body, everyday
-  science (``"who moves first in chess?"`` gets "white", not a shrug).
+  knowledge sheet beside it: chess, space, geography, literature, the
+  human body, everyday science (``"who moves first in chess?"`` gets
+  "white", not a shrug; ``"how fast is sound?"`` gets 343 m/s).
 - **Near misses get did-you-mean**: a noun or topic that is close to
   something on the sheets is named back (``"what color is the skys?"``
   suggests the sky), so a miss teaches the visitor what to ask next.
@@ -186,6 +187,22 @@ _KNOWLEDGE: tuple[_Knowledge, ...] = (
         "Sunlight needs roughly 8 minutes and 20 seconds to make the trip.",
     ),
     _Knowledge(
+        "the speed of sound",
+        (
+            "speed of sound",
+            "how fast is sound",
+            "how fast does sound",
+            "sound travels",
+            "sound travel",
+            "thunder",
+            "mach",
+        ),
+        "About 343 metres per second — 1,235 km/h — in air at 20 °C, roughly "
+        "a million times slower than light. That gap is why thunder arrives "
+        "after the lightning flash: count the seconds and divide by three "
+        "for the distance in kilometres.",
+    ),
+    _Knowledge(
         "how far the moon is",
         (
             "far is the moon",
@@ -208,6 +225,18 @@ _KNOWLEDGE: tuple[_Knowledge, ...] = (
         "100 °C (212 °F) at sea level. The point follows the pressure: about "
         "95 °C in Denver, about 70 °C on Everest, and above 100 °C inside a "
         "pressure cooker.",
+    ),
+    _Knowledge(
+        "the freezing point of water",
+        (
+            "freezing point",
+            "water freezes",
+            "water freeze",
+            "freezing water",
+        ),
+        "0 °C (32 °F) at standard pressure. Dissolved salt pushes the point "
+        "down — seawater freezes near -2 °C — which is why roads get salted "
+        "before an icy night.",
     ),
     _Knowledge(
         "normal body temperature",
@@ -240,11 +269,36 @@ _KNOWLEDGE: tuple[_Knowledge, ...] = (
         "Seven: Asia, Africa, North America, South America, Antarctica, Europe and Australia.",
     ),
     _Knowledge(
+        "the deepest point in the ocean",
+        (
+            "deepest point",
+            "deepest part of the ocean",
+            "deepest ocean",
+            "mariana",
+            "challenger deep",
+        ),
+        "Challenger Deep, at the southern end of the Mariana Trench — about "
+        "10,935 metres down. Everest dropped in would still have more than "
+        "2 km of water above it.",
+    ),
+    _Knowledge(
         "the oceans",
         ("ocean", "oceans", "pacific"),
         "Five named basins — Pacific, Atlantic, Indian, Southern and Arctic. "
         "The Pacific is the largest: about 165 million km², larger than all "
         "the land on Earth combined.",
+    ),
+    _Knowledge(
+        "the largest planet",
+        (
+            "largest planet",
+            "biggest planet",
+            "jupiter",
+            "great red spot",
+        ),
+        "Jupiter — about 11 times Earth's diameter and more than twice the "
+        "mass of all the other planets combined. Its Great Red Spot is a "
+        "storm wider than Earth that has raged for at least 190 years.",
     ),
     _Knowledge(
         "the planets",
@@ -277,6 +331,52 @@ _KNOWLEDGE: tuple[_Knowledge, ...] = (
         "206 in an adult. Babies start with roughly 270-300 and many fuse "
         "together as you grow — which is why the numbers shrink.",
     ),
+    _Knowledge(
+        "Shakespeare's plays",
+        ("shakespeare", "hamlet", "macbeth", "romeo and juliet"),
+        "William Shakespeare. Hamlet was written around 1600, one of roughly "
+        "38 surviving plays — Macbeth, Romeo and Juliet and King Lear among "
+        "them.",
+    ),
+    _Knowledge(
+        "the largest desert",
+        ("desert", "sahara"),
+        "Antarctica, by the strict definition — a polar desert of about "
+        "14 million km² where precipitation is scarce. The Sahara is only "
+        "the largest hot one; 'desert' is about precipitation, not heat.",
+    ),
+    _Knowledge(
+        "the age of the Earth",
+        (
+            "old is the earth",
+            "old is earth",
+            "age of the earth",
+            "earth's age",
+            "earth age",
+        ),
+        "About 4.54 billion years, dated radiometrically from meteorites and "
+        "the oldest surviving terrestrial minerals — zircon grains more than "
+        "4 billion years old.",
+    ),
+    _Knowledge(
+        "how many elements there are",
+        (
+            "periodic table",
+            "how many elements",
+            "elements are there",
+            "elements are in",
+        ),
+        "118 confirmed on the periodic table, from hydrogen (1) to oganesson "
+        "(118). The first 94 occur in nature; the rest exist only because "
+        "laboratories made them.",
+    ),
+    _Knowledge(
+        "the tallest animal",
+        ("tallest animal", "giraffe"),
+        "The giraffe — up to about 5.5 metres tall. Its neck is roughly "
+        "2 metres yet carries the same seven vertebrae yours does, each one "
+        "enormously stretched.",
+    ),
 )
 
 # Near-miss suggestions (v1.8.0): single lowercase words mapped to the
@@ -308,6 +408,22 @@ _TOPIC_DISPLAY: dict[str, str] = {
     "skeleton": "how many bones a human has",
     "fever": "normal body temperature",
     "body": "normal body temperature",
+    "sound": "the speed of sound",
+    "thunder": "the speed of sound",
+    "freezing": "the freezing point of water",
+    "freeze": "the freezing point of water",
+    "shakespeare": "Shakespeare's plays",
+    "hamlet": "Shakespeare's plays",
+    "macbeth": "Shakespeare's plays",
+    "jupiter": "the largest planet",
+    "desert": "the largest desert",
+    "sahara": "the largest desert",
+    "mariana": "the deepest point in the ocean",
+    "trench": "the deepest point in the ocean",
+    "earth": "the age of the Earth",
+    "elements": "how many elements there are",
+    "element": "how many elements there are",
+    "giraffe": "the tallest animal",
     "sky": "the sky",
     "sunset": "the sunset",
     "grass": "grass",
@@ -336,8 +452,9 @@ _IDENTITY_REPLY = (
 _CAPABILITIES_REPLY = (
     "Five honest tricks, all offline: run the calculator through the real "
     "tool loop (ask me for 144 / 12), remember your name across runs, "
-    "answer a small fact sheet — colors, chess, space, the human body "
-    "(try: what color is the sky? or who moves first in chess?) — suggest "
+    "answer a small fact sheet — colors, chess, space, geography, "
+    "literature, the human body "
+    "(try: what color is the sky? or how fast is sound?) — suggest "
     "close topics when I miss, and stream my answers word by word. For "
     "open-ended questions, wire a real provider — OpenAI, Anthropic or "
     "Gemini are built in."

@@ -409,7 +409,8 @@ memory, streaming — runs with zero API keys and zero network, and still
 answers questions worth reading: the sky comes back blue with the reason
 (Rayleigh scattering) — asked as "what color" or "why" alike — chess answers
 that white moves first, the speed of light, the sun/moon distances, the
-boiling point of water, pi, planets and a dozen more closed facts come off a
+boiling point of water, pi, planets, Shakespeare, the deepest point of the
+ocean and nineteen more closed facts come off a
 keyword-scored knowledge sheet (ADR 0017), math goes through the real
 calculator tool, and your name is remembered across runs. It is deterministic
 by contract (same prompt, same answer), it understands the ADR 0015
