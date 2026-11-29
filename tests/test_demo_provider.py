@@ -369,6 +369,15 @@ def test_chess_question_names_white(provider: DemoProvider):
         ("what is the largest animal?", "blue whale"),
         ("what is the fastest land animal?", "cheetah"),
         ("how many bones does a human have?", "206"),
+        ("how fast is sound?", "343"),
+        ("what is the freezing point of water?", "0 °C"),
+        ("who wrote hamlet?", "William Shakespeare"),
+        ("what is the largest planet?", "Jupiter"),
+        ("what is the largest desert?", "Antarctica"),
+        ("what is the deepest point in the ocean?", "Challenger Deep"),
+        ("how old is the earth?", "4.54 billion"),
+        ("how many elements are there?", "118"),
+        ("what is the tallest animal?", "giraffe"),
     ],
 )
 def test_knowledge_sheet_entries(provider: DemoProvider, prompt: str, expected: str):
@@ -393,6 +402,34 @@ def test_knowledge_scoring_keeps_sun_and_moon_apart(provider: DemoProvider):
     assert "149.6" not in response.text
 
 
+def test_largest_planet_beats_the_general_planets_entry(provider: DemoProvider):
+    response = provider.generate_response("what is the biggest planet?")
+
+    assert isinstance(response, TextResponse)
+    assert "Jupiter" in response.text
+    assert "Eight" not in response.text
+
+
+def test_deepest_point_beats_the_general_oceans_entry(provider: DemoProvider):
+    response = provider.generate_response("what is the deepest part of the ocean?")
+
+    assert isinstance(response, TextResponse)
+    assert "Challenger Deep" in response.text
+    assert "Five named basins" not in response.text
+
+
+def test_sound_and_light_questions_do_not_crossfire(provider: DemoProvider):
+    light = provider.generate_response("how fast does light travel?")
+    sound = provider.generate_response("how fast does sound travel?")
+
+    assert isinstance(light, TextResponse)
+    assert isinstance(sound, TextResponse)
+    assert "299,792,458" in light.text
+    assert "343" not in light.text
+    assert "343" in sound.text
+    assert "299,792,458" not in sound.text
+
+
 @pytest.mark.parametrize(
     "prompt",
     [
@@ -402,6 +439,8 @@ def test_knowledge_scoring_keeps_sun_and_moon_apart(provider: DemoProvider):
         "what is pi?",
         "how many planets are in the solar system?",
         "how many bones does a human have?",
+        "how old is the earth?",
+        "who wrote hamlet?",
     ],
 )
 def test_knowledge_answers_are_deterministic(provider: DemoProvider, prompt: str):
@@ -444,3 +483,19 @@ def test_known_topics_still_answer_instead_of_suggesting(provider: DemoProvider)
     assert isinstance(response, TextResponse)
     assert "299,792,458" in response.text
     assert "did you mean" not in response.text.lower()
+
+
+def test_shakespeare_miss_suggests_the_topic(provider: DemoProvider):
+    response = provider.generate_response("tell me about shakespear")
+
+    assert isinstance(response, TextResponse)
+    assert "did you mean" in response.text.lower()
+    assert "Shakespeare" in response.text
+
+
+def test_giraffe_miss_suggests_the_topic(provider: DemoProvider):
+    response = provider.generate_response("tell me about the girafs")
+
+    assert isinstance(response, TextResponse)
+    assert "did you mean" in response.text.lower()
+    assert "tallest animal" in response.text.lower()
