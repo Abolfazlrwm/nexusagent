@@ -5,6 +5,7 @@
 [![PyPI](https://img.shields.io/pypi/v/nexusagent-runtime)](https://pypi.org/project/nexusagent-runtime/)
 [![Python](https://img.shields.io/pypi/pyversions/nexusagent-runtime)](https://pypi.org/project/nexusagent-runtime/)
 [![Live demo](https://img.shields.io/badge/%E2%96%B6_live_demo-run_in_your_browser-brightgreen)](https://abolfazlrwm.github.io/nexusagent/)
+[![CodeQL](https://github.com/Abolfazlrwm/nexusagent/actions/workflows/codeql.yml/badge.svg)](https://github.com/Abolfazlrwm/nexusagent/actions/workflows/codeql.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **A modular runtime for AI agents in Python — zero runtime dependencies, a small readable core, and an honest feature list.**
@@ -14,6 +15,8 @@ Most agent frameworks hand you a galaxy of abstractions. NexusAgent is the oppos
 > **▶ Try it live, right now:** open the [in-browser demo](https://abolfazlrwm.github.io/nexusagent/) —
 > it loads the real wheel from PyPI (via Pyodide) and runs the actual agent loop, tool loop and
 > conversation memory on the page. No install, no API keys, nothing to configure.
+>
+> Mirrors: [GitHub Pages](https://abolfazlrwm.github.io/nexusagent/) · [Hugging Face Space](https://huggingface.co/spaces/Abol0pati/nexusagent-demo) · [Vercel](https://nexusagent-demo.vercel.app)
 
 ```python
 from nexusagent import create_application_runtime
@@ -505,7 +508,7 @@ All examples run offline, with no API keys:
 - [Concepts](docs/concepts.md) — Agent, Provider, Tool, Runtime, Settings
 - [Guides](docs/) — write a custom [provider](docs/guides/custom-provider.md), [tool](docs/guides/custom-tool.md) or [async runtime](docs/guides/async.md)
 - [HTTP protocol](docs/protocol.md) — wire format for backends
-- [ADRs](docs/adr/) — architecture decision records (0001–0016)
+- [ADRs](docs/adr/) — architecture decision records (0001–0018)
 - [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ## Project status
