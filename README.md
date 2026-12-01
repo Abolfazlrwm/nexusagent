@@ -484,6 +484,12 @@ nexusagent tool run calculator "2 + 3"
 | `NEXUS_API_KEY` | sent as `Bearer` (OpenAI), `x-api-key` (Anthropic) or `x-goog-api-key` (Gemini); never logged, masked in reprs | — |
 | `NEXUS_TIMEOUT` | HTTP timeout in seconds | `30` |
 | `NEXUS_RETRIES` | retries for transient HTTP failures (connection errors, timeouts, 429/5xx); `0` disables | `2` |
+| `NEXUS_ENV` | environment name recorded in `Settings` | `development` |
+| `NEXUS_LOG_LEVEL` | log level: `DEBUG`, `INFO`, `WARNING`, `ERROR` | `INFO` |
+
+See [`.env.example`](.env.example) for a commented template — copy it to `.env`
+and feed it through your process manager; the zero-dependency core deliberately
+ships without a dotenv loader.
 
 ## Examples
 
@@ -506,6 +512,7 @@ All examples run offline, with no API keys:
 
 - [API reference](https://abolfazlrwm.github.io/nexusagent/api/) — every public module and class, generated with pdoc
 - [Architecture](docs/architecture.md) — layers, module map, dependency rules
+- [Benchmarks](docs/BENCHMARKS.md) — reproducible framework-overhead measurements + methodology (`python benchmarks/bench.py`)
 - [Concepts](docs/concepts.md) — Agent, Provider, Tool, Runtime, Settings
 - [Guides](docs/) — write a custom [provider](docs/guides/custom-provider.md), [tool](docs/guides/custom-tool.md) or [async runtime](docs/guides/async.md)
 - [HTTP protocol](docs/protocol.md) — wire format for backends
