@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NexusAgent — the readable AI agent runtime · live demo</title>
 <meta name="description" content="Run the real NexusAgent agent loop, tool loop and conversation memory in your browser. Zero dependencies, typed, contract-tested — loaded straight from PyPI via Pyodide.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NexusAgent — the readable AI agent runtime">
+<meta property="og:description" content="A live demo that runs the real wheel from PyPI in your browser: bounded tool loop, memory, streaming, an offline demo brain with a 25-fact knowledge sheet. Zero runtime dependencies, mypy --strict, 1,434 tests.">
+<meta property="og:image" content="https://abolfazlrwm.github.io/nexusagent/assets/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="NexusAgent — the readable AI agent runtime">
+<meta name="twitter:description" content="Zero runtime dependencies, bounded tool loop, memory, streaming — try the in-browser demo, no install, no API keys.">
+<meta name="twitter:image" content="https://abolfazlrwm.github.io/nexusagent/assets/social-preview.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⬡</text></svg>">
 <script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
 <style>
@@ -18,6 +28,7 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { scroll-behavior: smooth; }
+  :focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; border-radius: 4px; }
   body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; }
   a { color: var(--accent2); text-decoration: none; }
   a:hover { text-decoration: underline; }
@@ -84,11 +95,19 @@
   .scen .ico { font-size: 16px; }
   .user-row { display: flex; gap: 8px; margin-top: 4px; }
   .user-row input { flex: 1; background: var(--bg2); border: 1px solid var(--line); color: var(--text);
-                    border-radius: 10px; padding: 11px 13px; font-size: 14px; font-family: var(--mono); outline: none; }
+                    border-radius: 10px; padding: 11px 13px; font-size: 14px; font-family: var(--mono); }
   .user-row input:focus { border-color: var(--accent); }
+  .user-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .user-row button { background: linear-gradient(92deg, var(--accent), #4f46e5); border: none; color: #fff;
                      font-weight: 600; padding: 0 16px; border-radius: 10px; cursor: pointer; font-size: 14px; }
   .user-row button:disabled { opacity: .45; cursor: not-allowed; }
+
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; }
+  .chips-label { color: var(--faint); font-size: 11.5px; font-family: var(--mono); margin-right: 2px; }
+  .chip { background: var(--bg2); border: 1px solid var(--line); color: var(--slate); font-family: var(--mono);
+          font-size: 12px; padding: 5px 11px; border-radius: 99px; cursor: pointer; transition: .15s; }
+  .chip:hover:not(:disabled) { color: var(--text); border-color: var(--accent2); }
+  .chip:disabled { opacity: .45; cursor: not-allowed; }
   .hint { color: var(--faint); font-size: 12px; padding: 0 16px 14px; line-height: 1.5; }
   .hint code { color: var(--slate); font-family: var(--mono); background: var(--bg2); padding: 1px 5px; border-radius: 5px; }
 
@@ -157,8 +176,9 @@
       <img alt="PyPI" src="https://img.shields.io/pypi/v/nexusagent-runtime?style=flat&colorA=121924&colorB=6d6af8">
       <img alt="Python" src="https://img.shields.io/pypi/pyversions/nexusagent-runtime?style=flat&colorA=121924&colorB=1f2a38">
       <img alt="CI" src="https://github.com/Abolfazlrwm/nexusagent/actions/workflows/ci.yml/badge.svg">
+      <img alt="CodeQL" src="https://github.com/Abolfazlrwm/nexusagent/actions/workflows/codeql.yml/badge.svg">
       <img alt="License" src="https://img.shields.io/badge/license-MIT-blue?style=flat&colorA=121924&colorB=1f2a38">
-      <img alt="Tests" src="https://img.shields.io/badge/tests-1352_passing-34d399?style=flat&colorA=121924&colorB=1f2a38">
+      <img alt="Tests" src="https://img.shields.io/badge/tests-1434_passing-34d399?style=flat&colorA=121924&colorB=1f2a38">
     </div>
     <h1>The <span class="grad">readable</span> AI agent runtime.</h1>
     <p class="tagline">Zero runtime dependencies, a core you can read in one sitting, a bounded
@@ -214,13 +234,26 @@
             <span>Text fragments arrive one by one through <code>on_delta</code> and assemble into the final answer.</span>
           </button>
           <div class="user-row">
-            <input id="user-input" placeholder="Your prompt — try: who start first in chess? black or white" disabled
+            <input id="user-input" aria-label="Your prompt" aria-describedby="input-hint"
+                   placeholder="Your prompt — try: who start first in chess? black or white" disabled
                    onkeydown="if(event.key==='Enter')runUserPrompt()">
             <button id="btn-run" onclick="runUserPrompt()" disabled>Run</button>
           </div>
-          <div class="hint">
-            Type any prompt: the offline demo brain (ADR 0016/0017) answers chess, color and science facts — try
-            <code>who start first in chess? black or white</code> or <code>why is the sky blue?</code> — routes arithmetic like
+          <div class="chips" role="group" aria-label="One-click example prompts">
+            <span class="chips-label">one-click:</span>
+            <button class="chip" data-q="how fast is sound?" disabled>how fast is sound?</button>
+            <button class="chip" data-q="who wrote hamlet?" disabled>who wrote hamlet?</button>
+            <button class="chip" data-q="what is the largest planet?" disabled>largest planet?</button>
+            <button class="chip" data-q="what is the deepest point in the ocean?" disabled>deepest ocean point?</button>
+            <button class="chip" data-q="what color is the sky?" disabled>what color is the sky?</button>
+            <button class="chip" data-q="what is 144 / 12?" disabled>what is 144 / 12?</button>
+            <button class="chip" data-q="2+2*3" disabled>2+2*3</button>
+            <button class="chip" data-q="my name is Sara" disabled>my name is Sara</button>
+            <button class="chip" data-q="what is my name?" disabled>what is my name?</button>
+          </div>
+          <div class="hint" id="input-hint">
+            Type any prompt: the offline demo brain (ADR 0016/0017) answers 25 closed facts — chess, colors, space,
+            geography, literature, the human body — routes arithmetic like
             <code>what is 144 / 12</code> through the real <code>calculator</code> tool loop, remembers
             <code>my name is …</code> across runs, suggests the closest topic when it misses, and falls back honestly on
             anything else — deterministic, zero API keys.
@@ -233,7 +266,7 @@
           <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
           <div class="title">agent trace — real code paths</div>
         </div>
-        <div class="term" id="term"></div>
+        <div class="term" id="term" role="log" aria-live="polite" aria-label="Agent trace output"></div>
       </div>
     </div>
   </div>
@@ -252,7 +285,7 @@
       <div class="card"><div class="ico">⚡</div><h3>Async mirror</h3><p><code>AsyncAgent</code>/<code>AsyncRuntime</code> mirror every sync contract; sync providers keep working via a thread bridge.</p></div>
       <div class="card"><div class="ico">🛡</div><h3>Automatic retries</h3><p>Transient HTTP failures retried with exponential backoff, full jitter and <code>Retry-After</code> support.</p></div>
       <div class="card"><div class="ico">🔒</div><h3>Stable public API</h3><p>SemVer over the full root surface; a CI-pinned test fails on any accidental removal, rename or silent addition.</p></div>
-      <div class="card"><div class="ico">✅</div><h3>Typed & tested</h3><p><code>py.typed</code>, <code>mypy --strict</code> clean, 1350+ offline tests, 99.6%+ coverage with a 95% CI floor.</p></div>
+      <div class="card"><div class="ico">✅</div><h3>Typed &amp; tested</h3><p><code>py.typed</code>, <code>mypy --strict</code> clean, 1,434 offline tests, ~99% coverage with a 95% CI floor.</p></div>
     </div>
   </div>
 </section>
@@ -294,7 +327,7 @@ runtime = <span class="fn">create_runtime</span>(memory=memory)
 <section id="adr">
   <div class="wrap">
     <div class="kicker">Architecture decisions</div>
-    <h2>Sixteen ADRs, all readable</h2>
+    <h2>Eighteen ADRs, all readable</h2>
     <p class="sub">Every decision that shaped the runtime is recorded, dated and linked.</p>
     <div class="adr-row">
       <a class="adr" href="https://github.com/Abolfazlrwm/nexusagent/blob/main/docs/adr/0001-sync-first-core.md">0001 · sync-first core</a>
@@ -312,6 +345,7 @@ runtime = <span class="fn">create_runtime</span>(memory=memory)
       <a class="adr" href="https://github.com/Abolfazlrwm/nexusagent/blob/main/docs/adr/0015-multi-agent-orchestration.md">0015 · agent team</a>
       <a class="adr" href="https://github.com/Abolfazlrwm/nexusagent/blob/main/docs/adr/0016-offline-demo-provider.md">0016 · demo brain</a>
       <a class="adr" href="https://github.com/Abolfazlrwm/nexusagent/blob/main/docs/adr/0017-demo-brain-knowledge-sheet.md">0017 · knowledge sheet</a>
+      <a class="adr" href="https://github.com/Abolfazlrwm/nexusagent/blob/main/docs/adr/0018-chat-repl.md">0018 · chat REPL</a>
     </div>
   </div>
 </section>
@@ -590,6 +624,7 @@ _emit("info", f"nexusagent {nexusagent.__version__} ready — {len(nexusagent.__
       bootStatus.textContent = "ready · nexusagent 1.9.2";
       bootStatus.className = "status ready";
       document.querySelectorAll(".scen[disabled]").forEach((b) => (b.disabled = false));
+      document.querySelectorAll(".chip[disabled]").forEach((b) => (b.disabled = false));
       userInput.disabled = false;
       runBtn.disabled = false;
       userInput.focus();
@@ -623,6 +658,14 @@ _emit("info", f"nexusagent {nexusagent.__version__} ready — {len(nexusagent.__
     pyodide.globals.set("user_input", text);
     await pyodide.runPythonAsync("run_user_prompt(user_input)");
   }
+
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      if (chip.disabled || !pyodide) return;
+      userInput.value = chip.dataset.q;
+      runUserPrompt();
+    });
+  });
 
   function copyCode(btn) {
     const pre = btn.closest(".code-card").querySelector("pre");
