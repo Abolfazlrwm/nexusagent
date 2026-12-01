@@ -1,0 +1,54 @@
+name: Dependency audit
+
+# Scheduled security audit of exactly what we ship: the project is installed
+# on its own (zero runtime dependencies — the SBOM is one component), frozen,
+# and audited against the OSV/PyPI advisory databases by pip-audit.
+# Runs weekly and on demand; not on PRs (advisory data changes daily, so a
+# red audit row says nothing about a specific diff).
+
+on:
+  schedule:
+    - cron: "23 5 * * 1" # Mondays 05:23 UTC — off the busy top-of-hour band
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pip-audit:
+    name: Audit shipped distribution (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the project in isolation
+        run: |
+          python -m venv .audit-venv
+          .audit-venv/bin/pip install --upgrade pip
+          .audit-venv/bin/pip install .
+          # pip freeze may record a local-directory direct reference
+          # (`name @ file://...`) — normalize it to a plain version pin so
+          # pip-audit resolves exactly the distribution we ship.
+          VERSION=$(.audit-venv/bin/python -c "from importlib.metadata import version; print(version('nexusagent-runtime'))")
+          echo "nexusagent-runtime==${VERSION}" > requirements-frozen.txt
+          cat requirements-frozen.txt
+
+      - name: Install pip-audit in a separate tool venv
+        run: |
+          python -m venv .audit-tool-venv
+          .audit-tool-venv/bin/pip install --upgrade pip pip-audit
+
+      # The frozen file contains only nexusagent-runtime itself (zero runtime
+      # dependencies), so any finding would be about the shipped distribution.
+      - name: Audit the frozen distribution
+        run: |
+          .audit-tool-venv/bin/pip-audit -r requirements-frozen.txt --no-deps --strict
+
+      - name: Cleanup
+        if: always()
+        run: |
+          rm -rf .audit-venv .audit-tool-venv requirements-frozen.txt
