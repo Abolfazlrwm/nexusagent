@@ -9,7 +9,7 @@
 ADR 0016 shipped `DemoProvider` so the real Agent loop runs with zero API
 keys — and its first contact with real users immediately showed the gap.
 The browser demo advertises a free-form prompt box; a visitor typed
-**"who start first in chess? black or white"** and received the honest
+**"who start first in chess? black or white"** and received the fallback
 fallback: that this brain has no fact sheet entry for chess, no API keys,
 no network, and a pointer at real providers. Truthful — and still a
 dead end. The fallback names what the provider *can't* do; the visitor
@@ -49,7 +49,7 @@ change** (the root stays at 41 names, additive-only per ADR 0010).
    `difflib.get_close_matches` suggests the closest known noun
    ("skys" → "sky"); on a total miss, the closest topic word
    ("moon landing" → "how far the moon is"). Suggestions are appended to
-   the honest fallback, never replacing it. A prompt whose words touch
+   the fallback, never replacing it. A prompt whose words touch
    no topic produces the unchanged plain fallback — which stays a pinned
    constant, byte-stable and test-asserted.
 
@@ -64,10 +64,10 @@ actually answer.
 - Determinism holds everywhere: keyword scoring, `difflib` matching and
   entry ordering are all deterministic, so the browser demo stays
   byte-reproducible and CI can pin every answer byte-for-byte.
-- The sheet stays **closed on purpose**. It is a demonstration aid, not
+- The sheet stays closed on purpose. It is a demonstration aid, not
   an encyclopedia: every entry is verified, every answer is test-pinned.
   Growing it is additive and reviewable.
-- The honest fallback remains the contract boundary: anything the sheets
+- The fallback remains the contract boundary: anything the sheets
   do not know is answered by naming what exists (math, memory, fact
   sheets, streaming) and which real providers to wire next — never by
   inventing facts.
@@ -85,4 +85,4 @@ actually answer.
 - **Shipping a tiny embedded model or encyclopedia**: violates the
   zero-dependency, zero-network, deterministic contract that makes the
   demo brain auditable — and a hallucinating demo is worse than an
-  honest miss.
+  miss with a suggestion.

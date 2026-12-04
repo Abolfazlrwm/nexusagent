@@ -53,11 +53,12 @@ pre-commit install
   **Breaking changes to the public API require an ADR** (see below) and explicit
   agreement in the issue/PR.
 - Match the existing code style; don't mix reformatting with functional changes.
-- The core is deliberately small — if your idea needs a big new subsystem, open
-  an issue first so we can discuss whether it belongs here.
+- The core is kept small on purpose — if your idea needs a big new subsystem,
+  open an issue first so we can discuss whether it belongs here.
 - New runtime dependencies are effectively frozen: the core is stdlib-only by
   design (see `docs/adr/`). Dev dependencies are fine with justification.
-- Be honest in docs and README: limitations are documented, not hidden.
+- Keep docs and the README in sync with reality: limitations are documented,
+  not hidden.
 
 ## Architecture decision records
 

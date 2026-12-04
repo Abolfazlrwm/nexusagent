@@ -7,8 +7,8 @@ security fixes.
 
 | Version | Supported |
 | ------- | --------- |
-| 0.4.x   | ✅        |
-| < 0.4   | ❌        |
+| 1.9.x   | ✅        |
+| < 1.9   | ❌        |
 
 ## Reporting a vulnerability
 
@@ -32,7 +32,7 @@ give it. When integrating it, keep the following in mind:
 
 - `NEXUS_API_KEY` (or `Settings.api_key`) is sent as a Bearer token to the
   configured HTTP endpoint. It is never logged, and `Settings`/`ProviderConfig`
-  `repr()`s deliberately mask it.
+  `repr()`s mask it.
 - The built-in `http` provider performs network requests only when it
   actually runs. Treat the configured endpoint as trusted input, and use
   HTTPS endpoints in production.
