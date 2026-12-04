@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -103,16 +104,25 @@ def push_to_gh_pages(badge: dict) -> None:
             check=False,
         )
         if push.returncode != 0:
-            raise RuntimeError(f"failed to push {GH_PAGES_BRANCH}: {push.stderr.decode()}")
+            raise RuntimeError(
+                f"failed to push {GH_PAGES_BRANCH}: {_redact(push.stderr.decode(errors='replace'))}"
+            )
+
+
+def _redact(text: str) -> str:
+    """Drop the access token from git output before it reaches an exception."""
+    token = os.environ.get("GITHUB_TOKEN", "")
+    return text.replace(token, "***") if token else text
 
 
 def _git(work: Path, *args: str) -> None:
-    subprocess.run(["git", "-C", str(work), *args], check=True, capture_output=True)
+    result = subprocess.run(["git", "-C", str(work), *args], capture_output=True)
+    if result.returncode != 0:
+        detail = _redact(result.stderr.decode(errors="replace")).strip()
+        raise RuntimeError(f"git {args[0]} failed: {detail or result.returncode}")
 
 
 def _git_token() -> str:
-    import os
-
     token = os.environ.get("GITHUB_TOKEN", "")
     if not token:
         raise RuntimeError("GITHUB_TOKEN is required to push the coverage badge")
@@ -120,8 +130,6 @@ def _git_token() -> str:
 
 
 def _repo_slug() -> str:
-    import os
-
     slug = os.environ.get("GITHUB_REPOSITORY", "")
     if not slug:
         raise RuntimeError("GITHUB_REPOSITORY is required to push the coverage badge")

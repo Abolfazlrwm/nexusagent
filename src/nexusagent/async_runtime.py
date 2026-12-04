@@ -77,6 +77,7 @@ def create_async_runtime(
         api_key=settings.api_key,
         endpoint=settings.endpoint,
         timeout=settings.timeout,
+        retries=settings.retries,
     )
     provider = SyncProviderAdapter(create_provider(settings.provider, config))
     agent = AsyncAgent(

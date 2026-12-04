@@ -3,10 +3,10 @@
 :class:`DemoProvider` is a deterministic, network-free stand-in brain
 shipped with the runtime. It exists so a demo, a quickstart or a
 classroom can run the real :class:`~nexusagent.agent.Agent` — bounded
-tool loop, conversation memory, streaming — with **zero API keys** and
-still get answers that are worth reading, instead of a canned echo.
+tool loop, conversation memory, streaming — without API keys and still
+get answers with substance, instead of a canned echo.
 
-What it does, honestly:
+What it does:
 
 - **Math** goes through the real tool loop: with a ``calculator`` tool
   advertised, a prompt like ``"what is 144 / 12?"`` produces a
@@ -14,10 +14,10 @@ What it does, honestly:
   tool, and the fed-back result is phrased into an answer.
 - **A small fact sheet** answers a few closed questions exactly —
   colors chief among them (``"what color is the sky?"`` gets Rayleigh
-  scattering, not an echo), and since v1.8.0 a keyword-scored
-  knowledge sheet beside it: chess, space, geography, literature, the
-  human body, everyday science (``"who moves first in chess?"`` gets
-  "white", not a shrug; ``"how fast is sound?"`` gets 343 m/s).
+  scattering, not an echo) — beside a keyword-scored knowledge sheet:
+  chess, space, geography, literature, the human body, everyday science
+  (``"who moves first in chess?"`` gets "white", not a shrug;
+  ``"how fast is sound?"`` gets 343 m/s).
 - **Near misses get did-you-mean**: a noun or topic that is close to
   something on the sheets is named back (``"what color is the skys?"``
   suggests the sky), so a miss teaches the visitor what to ask next.
@@ -25,8 +25,8 @@ What it does, honestly:
   is my name?"`` later — the remembered name is recovered from the
   composed transcript (the provider has not opted into native history
   threading, ADR 0014, so memory arrives composed into the prompt).
-- **Everything else** gets a truthful fallback that says what this
-  provider is, what it can do, and which real providers to wire next.
+- **Everything else** gets a fallback that says what this provider is,
+  what it can do, and which real providers to wire next.
 
 It is deterministic by contract: the same prompt (and tool state) always
 produces the same answer, which makes demos reproducible and testable.
@@ -450,7 +450,7 @@ _IDENTITY_REPLY = (
 )
 
 _CAPABILITIES_REPLY = (
-    "Five honest tricks, all offline: run the calculator through the real "
+    "Five tricks, all offline: run the calculator through the real "
     "tool loop (ask me for 144 / 12), remember your name across runs, "
     "answer a small fact sheet — colors, chess, space, geography, "
     "literature, the human body "
@@ -472,7 +472,10 @@ _FALLBACK_REPLY = (
 
 def _last_line(prompt: str) -> str:
     """The user's own words: the final line of the (composed) prompt."""
-    return prompt.strip().splitlines()[-1].strip()
+    stripped = prompt.strip()
+    if not stripped:
+        return ""
+    return stripped.splitlines()[-1].strip()
 
 
 class DemoProvider(Provider):
@@ -531,11 +534,10 @@ class DemoProvider(Provider):
         A fed-back tool result is phrased into an answer; otherwise a
         math request with a ``calculator`` tool advertised produces a
         :class:`~nexusagent.provider.ToolCallRequest` (the loop takes
-        over); otherwise the fact sheet and the honest fallback answer
-        in text. ``history`` is accepted for the 1.5 Provider contract
-        (ADR 0014) and is deliberately unused: this provider has not
-        opted into native history threading, so remembered turns arrive
-        composed into ``prompt``.
+        over); otherwise the fact sheet or the fallback answer in text.
+        ``history`` is accepted for the Provider contract (ADR 0014) and
+        goes unused: this provider has not opted into native history
+        threading, so remembered turns arrive composed into ``prompt``.
         """
         self.calls += 1
 

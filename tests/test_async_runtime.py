@@ -42,6 +42,13 @@ async def test_invalid_settings_are_rejected_before_any_run() -> None:
         create_async_runtime(Settings(provider="openai"))
 
 
+async def test_retry_setting_flows_into_the_provider_config() -> None:
+    runtime = create_async_runtime(Settings(provider="fake", retries=5))
+    adapter = runtime.agent.provider
+    assert isinstance(adapter, SyncProviderAdapter)
+    assert adapter._provider.config.retries == 5
+
+
 async def test_runtime_composes_registry_and_executor() -> None:
     runtime = _uppercase_runtime()
 

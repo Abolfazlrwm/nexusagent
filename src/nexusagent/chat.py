@@ -1,24 +1,23 @@
 """The offline chat REPL (ADR 0018).
 
 ``nexusagent chat`` turns the runtime into a terminal conversation: a
-read-eval-print loop over the real :class:`~nexusagent.runtime.Runtime` —
-bounded tool loop, conversation memory (ADR 0012) and streaming
-(ADR 0009) — so the library can be *felt* in ten seconds:
+read-eval-print loop over the real :class:`~nexusagent.runtime.Runtime`
+with the bounded tool loop, conversation memory (ADR 0012) and streaming
+(ADR 0009):
 
     pip install nexusagent-runtime
     nexusagent chat
 
 The default brain is the shipped :class:`~nexusagent.demo_provider.DemoProvider`
-(ADR 0016/0017): deterministic, zero API keys, zero network — math runs
-the calculator tool, your name is remembered across turns, and a small
-fact sheet answers chess, color and science questions. ``--provider
+(ADR 0016/0017): deterministic, no API keys, no network — math runs the
+calculator tool, your name is remembered across turns, and a small fact
+sheet answers chess, color and science questions. ``--provider
 openai|anthropic|gemini|http|fake`` swaps in a real provider configured
 from the same ``NEXUS_*`` environment the one-shot ``nexusagent`` command
 reads.
 
-The REPL is a thin, testable loop: :func:`run_chat_repl` takes the
-input and output callables, so tests drive whole conversations without
-a terminal.
+:func:`run_chat_repl` takes the input and output callables, so tests can
+drive whole conversations without a terminal.
 """
 
 from __future__ import annotations
@@ -29,11 +28,10 @@ from typing import Protocol
 
 import nexusagent
 from nexusagent.agent import Agent
-from nexusagent.application import create_application_runtime
 from nexusagent.config import Settings
 from nexusagent.demo_provider import DemoProvider
 from nexusagent.memory import InMemoryMemory
-from nexusagent.runtime import Runtime
+from nexusagent.runtime import Runtime, create_runtime
 from nexusagent.tool_executor import ToolExecutor
 from nexusagent.tool_factory import create_tool_registry
 
@@ -51,6 +49,8 @@ _HELP_TEXT = (
 )
 
 _GOODBYE = "goodbye — the chat restarts fresh whenever you run `nexusagent chat`."
+
+_DEMO_LABEL = "the offline demo brain — deterministic, no API keys, no network"
 
 
 class _OutputFn(Protocol):
@@ -71,7 +71,8 @@ def build_chat_runtime(provider: str | None = None) -> tuple[Runtime, str]:
     runtime is built from the ``NEXUS_*`` environment exactly like the
     one-shot command; configuration problems raise ``ValueError`` or
     :class:`~nexusagent.provider.ProviderConfigurationError` before any
-    network call.
+    network call. Both paths get a bounded conversation memory so
+    follow-up prompts see earlier turns.
     """
     if provider is None:
         agent = Agent(
@@ -85,21 +86,23 @@ def build_chat_runtime(provider: str | None = None) -> tuple[Runtime, str]:
             tool_registry=agent.tool_registry,
             tool_executor=agent.tool_executor,
         )
-        label = "the offline demo brain — deterministic, no API keys, no network"
-        return runtime, label
+        return runtime, _DEMO_LABEL
 
     settings = replace(Settings.from_env(), provider=provider)
     settings.validate()
-    return (
-        create_application_runtime(settings),
-        f"the {provider} provider — configured from the NEXUS_* environment",
+    runtime = create_runtime(
+        settings,
+        tool_registry=create_tool_registry(),
+        tool_executor=ToolExecutor(),
+        memory=InMemoryMemory(max_turns=CHAT_MEMORY_TURNS),
     )
+    return runtime, f"the {provider} provider — configured from the NEXUS_* environment"
 
 
 def run_chat_repl(
     runtime: Runtime,
     *,
-    label: str = "the offline demo brain — deterministic, no API keys, no network",
+    label: str = _DEMO_LABEL,
     input_fn: Callable[[str], str] = input,
     output_fn: _OutputFn = _print_output,
     ps1: str = PS1,
