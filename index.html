@@ -621,7 +621,7 @@ _emit("info", f"nexusagent {nexusagent.__version__} ready — {len(nexusagent.__
       await micropip.install("nexusagent-runtime==1.9.3");
       appendTrace("wiring agents: scripted RouterProvider (scenarios) + the offline DemoProvider brain with its knowledge sheet (your prompts, ADR 0016/0017) + tool registry (echo, uppercase, calculator) + shared memory …", "info");
       await pyodide.runPythonAsync(document.getElementById("demo-py").textContent);
-      bootStatus.textContent = "ready · nexusagent 1.9.2";
+      bootStatus.textContent = "ready · nexusagent 1.9.3";
       bootStatus.className = "status ready";
       document.querySelectorAll(".scen[disabled]").forEach((b) => (b.disabled = false));
       document.querySelectorAll(".chip[disabled]").forEach((b) => (b.disabled = false));
