@@ -1,3 +1,5 @@
+"""Command-line entry points: one-shot prompts, the ``tool`` and ``chat`` subcommands."""
+
 import argparse
 import sys
 from dataclasses import replace
@@ -90,6 +92,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         prog="nexusagent",
         description="Run a prompt through the NexusAgent runtime.",
+        epilog=(
+            "subcommands:\n"
+            "  nexusagent tool list               list the built-in tools\n"
+            "  nexusagent tool run NAME INPUT     run a built-in tool\n"
+            "  nexusagent chat                    chat in the terminal (offline by default)"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
         "input_text",
@@ -122,7 +131,7 @@ def main() -> None:
 
     try:
         runtime = create_application_runtime(settings)
-    except (ValueError, ProviderError) as exc:
+    except (ValueError, ProviderConfigurationError) as exc:
         print(f"nexusagent: error: {exc}", file=sys.stderr)
         sys.exit(1)
 
@@ -133,7 +142,11 @@ def main() -> None:
         printed_delta = True
         print(delta, end="", flush=True)
 
-    result = runtime.run(args.input_text, on_delta=_print_delta if args.stream else None)
+    try:
+        result = runtime.run(args.input_text, on_delta=_print_delta if args.stream else None)
+    except KeyboardInterrupt:
+        print("\nnexusagent: interrupted", file=sys.stderr)
+        sys.exit(130)
 
     if not result.success:
         print(f"nexusagent: error: {result.output}", file=sys.stderr)

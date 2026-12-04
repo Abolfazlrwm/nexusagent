@@ -14,9 +14,12 @@ import sys
 
 import pytest
 
+from nexusagent.agent import Agent
 from nexusagent.chat import CHAT_MEMORY_TURNS, PS1, build_chat_runtime, run_chat_repl
 from nexusagent.demo_provider import DemoProvider
 from nexusagent.memory import InMemoryMemory
+from nexusagent.providers import FakeProvider
+from nexusagent.runtime import Runtime
 
 
 class ScriptInput:
@@ -100,7 +103,18 @@ def test_provider_flag_builds_the_real_provider_from_env(monkeypatch):
 
     assert type(runtime.agent.provider).__name__ == "OpenAIProvider"
     assert "openai provider" in label
-    assert runtime.memory is None
+    assert isinstance(runtime.memory, InMemoryMemory)
+
+
+def test_provider_flag_chat_remembers_across_turns(monkeypatch):
+    monkeypatch.setenv("NEXUS_PROVIDER", "fake")
+    runtime, _ = build_chat_runtime("fake")
+    out, _ = run_session(["my name is Sara", "what is my name?", "/exit"], runtime=runtime)
+
+    assert "Sara" in out.text
+    memory = runtime.memory
+    assert memory is not None
+    assert len(memory.history()) == 4  # two completed exchanges
 
 
 def test_unknown_provider_flag_is_rejected_before_any_network_call():
@@ -148,7 +162,7 @@ def test_no_stream_prints_the_whole_answer(chat_runtime):
     assert "144 / 12 equals 12." in out.text
 
 
-def test_unknown_question_gets_the_honest_fallback(chat_runtime):
+def test_unknown_question_gets_the_fallback(chat_runtime):
     runtime, _ = chat_runtime
     out, _ = run_session(["explain jazz fusion", "/exit"], runtime=runtime)
 
@@ -187,11 +201,8 @@ def test_reset_clears_the_conversation_memory(chat_runtime):
     assert "don't know" in out.text
 
 
-def test_reset_without_memory_is_honest(monkeypatch):
-    monkeypatch.setenv("NEXUS_PROVIDER", "fake")
-    runtime, _ = build_chat_runtime("fake")
-
-    assert runtime.memory is None
+def test_reset_without_memory_reports_nothing_to_reset():
+    runtime = Runtime(Agent(FakeProvider()))
     out, _ = run_session(["/reset", "/exit"], runtime=runtime)
 
     assert "nothing to reset" in out.text

@@ -35,6 +35,12 @@ def test_get_logger_with_name_returns_named_logger():
     assert logger.name == "nexusagent.agent"
 
 
+def test_get_logger_bare_name_is_namespaced():
+    logger = get_logger("agent")
+
+    assert logger.name == "nexusagent.agent"
+
+
 def test_configure_logging_attaches_console_handler():
     logger = configure_logging()
 

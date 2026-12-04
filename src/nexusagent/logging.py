@@ -19,12 +19,15 @@ _DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 def get_logger(name: str | None = None) -> logging.Logger:
     """Return a logger under the nexusagent namespace.
 
-    Without a name, returns the main "nexusagent" logger.
-    With a name (e.g. "nexusagent.agent"), returns that named logger.
+    Without a name, returns the main "nexusagent" logger. A bare name
+    (e.g. "agent") is placed under the namespace ("nexusagent.agent");
+    a name that already carries the prefix is returned unchanged.
     """
     if name is None:
         return logging.getLogger(_ROOT_LOGGER_NAME)
-    return logging.getLogger(name)
+    if name == _ROOT_LOGGER_NAME or name.startswith(f"{_ROOT_LOGGER_NAME}."):
+        return logging.getLogger(name)
+    return logging.getLogger(f"{_ROOT_LOGGER_NAME}.{name}")
 
 
 def _resolve_level(level: str) -> int:
