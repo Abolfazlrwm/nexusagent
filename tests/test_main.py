@@ -300,7 +300,7 @@ def test_cli_http_response_validation_failure_prints_clean_error(monkeypatch, ca
     assert captured.out == ""
 
 
-# --- Tool CLI (Task 1.26) ---
+# --- Tool CLI ---
 
 
 def test_tool_run_echo_prints_output_to_stdout():
@@ -494,27 +494,27 @@ def test_tool_run_multiple_calls_do_not_corrupt_each_other():
     assert result2.stdout.strip() == "second"
 
 
-def test_existing_agent_cli_still_works_after_tool_command_added():
+def test_agent_prompt_runs_with_tool_subcommand_present():
     result = run_cli("Hello NexusAgent")
 
     assert result.returncode == 0
     assert result.stdout.strip() == "fake response: Hello NexusAgent"
 
 
-def test_existing_provider_flag_cli_still_works_after_tool_command_added():
+def test_provider_flag_prompt_runs_with_tool_subcommand_present():
     result = run_cli("--provider", "fake", "Hello NexusAgent")
 
     assert result.returncode == 0
     assert result.stdout.strip() == "fake response: Hello NexusAgent"
 
 
-def test_existing_help_cli_still_works_after_tool_command_added():
+def test_help_works_with_tool_subcommand_present():
     result = run_cli("--help")
 
     assert result.returncode == 0
 
 
-# --- Tool listing CLI (Task 1.27) ---
+# --- Tool listing CLI ---
 
 
 def test_cli_tool_runtime_construction_delegates_to_application_factory(monkeypatch, capsys):
@@ -601,13 +601,6 @@ def test_tool_run_uppercase_returns_uppercased_input():
     assert result.stderr == ""
 
 
-def test_tool_run_echo_still_works_after_uppercase_added():
-    result = run_cli("tool", "run", "echo", "hello world")
-
-    assert result.returncode == 0
-    assert result.stdout.strip() == "hello world"
-
-
 def test_tool_list_contains_calculator():
     result = run_cli("tool", "list")
 
@@ -651,20 +644,6 @@ def test_tool_run_calculator_dangerous_expression_is_rejected():
     assert result.returncode != 0
     assert result.stdout == ""
     assert "Traceback" not in result.stderr
-
-
-def test_tool_run_echo_still_works_after_calculator_added():
-    result = run_cli("tool", "run", "echo", "hello world")
-
-    assert result.returncode == 0
-    assert result.stdout.strip() == "hello world"
-
-
-def test_tool_run_uppercase_still_works_after_calculator_added():
-    result = run_cli("tool", "run", "uppercase", "hello world")
-
-    assert result.returncode == 0
-    assert result.stdout.strip() == "HELLO WORLD"
 
 
 def test_tool_list_stderr_is_empty():
@@ -801,26 +780,6 @@ def test_tool_list_works_without_any_nexus_environment_variables(monkeypatch, ca
 
     captured = capsys.readouterr()
     assert "echo - Returns its input unchanged." in captured.out.splitlines()
-
-
-def test_tool_run_echo_still_works_after_list_command_added():
-    result = run_cli("tool", "run", "echo", "hello world")
-
-    assert result.returncode == 0
-    assert result.stdout.strip() == "hello world"
-
-
-def test_existing_agent_cli_still_works_after_list_command_added():
-    result = run_cli("Hello NexusAgent")
-
-    assert result.returncode == 0
-    assert result.stdout.strip() == "fake response: Hello NexusAgent"
-
-
-def test_existing_provider_flag_cli_still_works_after_list_command_added():
-    result = run_cli("--provider", "fake", "Hello NexusAgent")
-
-    assert result.returncode == 0
 
 
 def test_tool_command_without_subcommand_still_fails_cleanly():

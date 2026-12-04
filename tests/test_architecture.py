@@ -380,7 +380,7 @@ def test_runtime_does_not_construct_concrete_providers_directly():
     assert_no_forbidden_imports("runtime.py", forbidden)
 
 
-# --- Rule F — Application layer ---
+# --- Rule U — Application layer ---
 
 
 def test_application_does_not_depend_on_main():
@@ -407,7 +407,7 @@ def test_application_does_not_bypass_runtime_factory():
     assert_no_forbidden_imports("application.py", forbidden)
 
 
-# --- Rule G — Main / CLI construction boundary ---
+# --- Rule V — Main / CLI construction boundary ---
 
 
 def test_main_does_not_construct_tool_infrastructure():
@@ -437,7 +437,7 @@ def test_main_uses_application_layer_as_runtime_entry_point():
     assert "nexusagent.application" in imports
 
 
-# --- Rule H — Public package API layer ---
+# --- Rule W — Public package API layer ---
 
 
 def test_init_does_not_depend_on_main():
