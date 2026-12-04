@@ -1,3 +1,5 @@
+"""The built-in ``uppercase`` tool."""
+
 from __future__ import annotations
 
 from nexusagent.tool import Tool

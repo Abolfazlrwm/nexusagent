@@ -249,7 +249,7 @@ class AnthropicProvider(Provider):
     def __init__(
         self, config: ProviderConfig | None = None, *, max_tokens: int | None = None
     ) -> None:
-        self.config = config or ProviderConfig()
+        self.config = ProviderConfig() if config is None else config
         self.max_tokens = DEFAULT_MAX_TOKENS if max_tokens is None else max_tokens
 
     def generate(self, prompt: str) -> str:

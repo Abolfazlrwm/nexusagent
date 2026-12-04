@@ -1,3 +1,5 @@
+"""The ``Tool`` and ``AsyncTool`` contracts for callable agent tools."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod

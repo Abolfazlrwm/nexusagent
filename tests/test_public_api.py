@@ -18,23 +18,13 @@ EXPECTED_PUBLIC_API = (
     # Agent layer (sync and async)
     "Agent",
     "AgentResult",
-    # Multi-agent orchestration (ADR 0015)
-    "AgentTeam",
     "AsyncAgent",
-    "AsyncProvider",
-    "AsyncRuntime",
-    "AsyncTool",
     "AsyncToolExecutor",
-    # Conversation memory (ADR 0012)
-    "ConversationTurn",
-    # Offline demo brain (ADR 0016)
-    "DemoProvider",
-    # Offline / testing providers
-    "FakeProvider",
-    # Conversation memory (ADR 0012), continued
-    "InMemoryMemory",
-    "Memory",
-    # Provider contract and its typed errors
+    # Runtime layer
+    "Runtime",
+    "AsyncRuntime",
+    # Provider contract, wire types and typed errors
+    "AsyncProvider",
     "Provider",
     "ProviderConfig",
     "ProviderConfigurationError",
@@ -43,26 +33,32 @@ EXPECTED_PUBLIC_API = (
     "ProviderResponse",
     "ProviderResponseError",
     "ProviderStreamEvent",
-    "Runtime",
-    # Persistent conversation memory (ADR 0013)
-    "SQLiteMemory",
-    "ScriptedProvider",
-    # Configuration
-    "Settings",
     "StreamTextDelta",
-    # Sync-in-async bridge
-    "SyncProviderAdapter",
-    # Multi-agent orchestration (ADR 0015)
-    "TeamResult",
     "TextResponse",
-    # Tool layer
-    "Tool",
     "ToolCallRequest",
+    "ToolResult",
+    "ToolSpec",
+    # Built-in providers
+    "DemoProvider",
+    "FakeProvider",
+    "ScriptedProvider",
+    "SyncProviderAdapter",
+    # Tool layer
+    "AsyncTool",
+    "Tool",
     "ToolExecutionError",
     "ToolExecutor",
     "ToolRegistry",
-    "ToolResult",
-    "ToolSpec",
+    # Conversation memory (ADR 0012/0013)
+    "ConversationTurn",
+    "InMemoryMemory",
+    "Memory",
+    "SQLiteMemory",
+    # Multi-agent orchestration (ADR 0015)
+    "AgentTeam",
+    "TeamResult",
+    # Configuration
+    "Settings",
     # Runtime factories
     "create_application_runtime",
     "create_async_runtime",

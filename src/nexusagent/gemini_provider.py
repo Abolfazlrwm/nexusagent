@@ -293,7 +293,7 @@ class GeminiProvider(Provider):
     def __init__(
         self, config: ProviderConfig | None = None, *, max_tokens: int | None = None
     ) -> None:
-        self.config = config or ProviderConfig()
+        self.config = ProviderConfig() if config is None else config
         self.max_tokens = max_tokens
 
     def generate(self, prompt: str) -> str:

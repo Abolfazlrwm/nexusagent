@@ -17,8 +17,8 @@ two pieces:
     deterministic parse. A routing decision is one question, not a
     conversation, so the router never runs the tool loop.
 
-Routing is explicit and readable by design: the router is a plain
-function the caller can inspect, the agent names are mapping keys, and
+Routing stays explicit: the router is a plain function the caller can
+inspect, the agent names are mapping keys, and
 :attr:`TeamResult.agent_name` records who answered. Router failures —
 an exception or an unknown name — become
 ``TeamResult(success=False)`` results with the reason in ``output``,

@@ -1,3 +1,5 @@
+"""The runtime facade over a single Agent."""
+
 from __future__ import annotations
 
 from collections.abc import Callable
