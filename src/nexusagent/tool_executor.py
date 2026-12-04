@@ -1,3 +1,5 @@
+"""Run a registered tool and wrap failures in ``ToolExecutionError``."""
+
 from __future__ import annotations
 
 from nexusagent.tool import Tool

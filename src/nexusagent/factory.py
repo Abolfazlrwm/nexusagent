@@ -1,3 +1,5 @@
+"""Map a provider name from ``Settings`` to a built-in provider instance."""
+
 from nexusagent.anthropic_provider import AnthropicProvider
 from nexusagent.gemini_provider import GeminiProvider
 from nexusagent.http_provider import HttpProvider

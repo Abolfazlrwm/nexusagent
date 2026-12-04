@@ -1,3 +1,5 @@
+"""Build the default tool registry with the built-in tools."""
+
 from __future__ import annotations
 
 from nexusagent.calculator_tool import CalculatorTool

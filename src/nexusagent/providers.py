@@ -1,3 +1,5 @@
+"""Minimal in-process providers for tests and quick experiments."""
+
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
@@ -15,7 +17,7 @@ from nexusagent.provider import (
 
 class FakeProvider(Provider):
     def __init__(self, config: ProviderConfig | None = None) -> None:
-        self.config = config or ProviderConfig()
+        self.config = ProviderConfig() if config is None else config
 
     def generate(self, prompt: str) -> str:
         return f"fake response: {prompt}"

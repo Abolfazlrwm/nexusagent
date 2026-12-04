@@ -86,12 +86,11 @@ class Provider(ABC):
     - ``supports_native_history`` — opt-in capability flag (ADR 0014).
       When False (the default for every user-written provider), the Agent
       composes remembered conversation turns into a single text prompt and
-      passes no ``history`` argument at all, so the call shape a provider
-      sees is exactly the pre-1.5 one. When True, the Agent instead passes
-      the raw user input as ``prompt`` plus the remembered turns as the
-      ``history`` keyword, and the provider rehydrates them into its native
-      multi-message wire format. Built-in vendor adapters set the flag;
-      subclasses that override ``generate_response()`` /
+      passes no ``history`` argument at all. When True, the Agent instead
+      passes the raw user input as ``prompt`` plus the remembered turns as
+      the ``history`` keyword, and the provider rehydrates them into its
+      native multi-message wire format. Built-in vendor adapters set the
+      flag; subclasses that override ``generate_response()`` /
       ``stream_response()`` must accept the ``history`` keyword when they
       keep the flag set.
     """
@@ -139,8 +138,8 @@ class Provider(ABC):
         ``generate_response()`` returns, carrying the complete accumulated
         text. ``history`` mirrors the :meth:`generate_response` contract
         (ADR 0014): non-empty turns are forwarded through to
-        ``generate_response()``; an empty ``history`` keeps the exact
-        pre-1.5 call shape. The default implementation does not stream: it
+        ``generate_response()``; an empty ``history`` omits the keyword.
+        The default implementation does not stream: it
         requests the complete response and yields it as the only event, so
         text-only Providers need no changes. Providers backed by a
         streaming wire format override this method; configuration errors
@@ -167,7 +166,7 @@ class AsyncProvider(ABC):
     Like the sync contract, ``supports_native_history`` (ADR 0014) opts an
     implementation into receiving remembered conversation turns as the
     ``history`` keyword instead of a composed text prompt; the default is
-    False, so existing async providers keep the exact pre-1.5 call shape.
+    False, so providers that ignore the feature never see the keyword.
     """
 
     supports_native_history = False
@@ -207,8 +206,8 @@ class AsyncProvider(ABC):
         or more ``StreamTextDelta`` events, then exactly one final
         ``ProviderResponse``. ``history`` mirrors the sync contract
         (ADR 0014): non-empty turns are forwarded through to
-        ``generate_response()``; an empty ``history`` keeps the exact
-        pre-1.5 call shape. The default implementation awaits the complete
+        ``generate_response()``; an empty ``history`` omits the keyword.
+        The default implementation awaits the complete
         response and yields it as the only event; natively streaming async
         providers override this with an async iterator.
         """

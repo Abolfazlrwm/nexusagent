@@ -1,3 +1,5 @@
+"""Name-keyed registry of agent tools."""
+
 from __future__ import annotations
 
 from nexusagent.tool import Tool

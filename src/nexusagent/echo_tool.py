@@ -1,3 +1,5 @@
+"""The built-in ``echo`` tool."""
+
 from __future__ import annotations
 
 from nexusagent.tool import Tool

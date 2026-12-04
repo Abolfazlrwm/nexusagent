@@ -7,13 +7,13 @@ final assistant answer of each successful run) are recorded and composed
 into the prompt of the next run, so the model can carry context across
 runs — names, decisions, earlier results.
 
-The design is deliberately provider-agnostic: the Agent composes the
-remembered turns into a text transcript it prepends to the user input
+The design is provider-agnostic: the Agent composes the remembered turns
+into a text transcript it prepends to the user input
 (:func:`compose_prompt`), and the Provider contract is untouched. Any
 Provider works with memory unchanged — the four built-in HTTP adapters as
 well as user-written subclasses — because nothing new crosses the
 Provider boundary. With an empty memory the composed prompt is the input
-byte-for-byte, so configuring memory never changes a first run.
+unchanged, so configuring memory never alters a first run.
 
 Storage ships in two flavors: a process-local, bounded FIFO
 (:class:`InMemoryMemory`) and a persistent backend backed by a local
@@ -234,8 +234,8 @@ class SQLiteMemory(Memory):
 def compose_prompt(input_text: str, history: Sequence[ConversationTurn]) -> str:
     """Compose the prompt the Provider actually sees for this run.
 
-    With an empty history this is ``input_text`` byte-for-byte — the
-    no-memory behavior is unchanged. With remembered turns the transcript
+    With an empty history this is ``input_text`` unchanged — the
+    no-memory behavior is preserved. With remembered turns the transcript
     is prepended oldest first, one ``role: text`` line per turn, followed
     by the new user message; the Provider therefore always sees one
     self-contained prompt, whatever backend it talks to.

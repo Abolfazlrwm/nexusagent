@@ -100,13 +100,13 @@ class Agent:
 
         With memory configured (ADR 0012) the remembered turns reach the
         provider either composed into the prompt text (providers that have
-        not opted into native history — the behavior is byte-for-byte the
-        pre-1.5 one) or as the structured ``history`` keyword (ADR 0014)
-        for providers whose ``supports_native_history`` flag is set, in
-        which case ``prompt`` carries the raw user input. A successful run
-        records ``(user, input_text)`` and ``(assistant, output)``. Failed
-        runs — provider errors, missing tools, iteration exhaustion —
-        record nothing, so memory only ever holds completed exchanges.
+        not opted into native history) or as the structured ``history``
+        keyword (ADR 0014) for providers whose ``supports_native_history``
+        flag is set, in which case ``prompt`` carries the raw user input.
+        A successful run records ``(user, input_text)`` and
+        ``(assistant, output)``. Failed runs — provider errors, missing
+        tools, iteration exhaustion — record nothing, so memory only ever
+        holds completed exchanges.
         """
         if not isinstance(input_text, str):
             raise TypeError("input_text must be a string")
@@ -198,8 +198,7 @@ class Agent:
         provider; only ones that also define ``generate_response`` can request
         tools. The ``history`` keyword (ADR 0014) is forwarded only to
         providers that opted into native history threading via
-        ``supports_native_history`` — every other provider keeps receiving
-        exactly the pre-1.5 keyword set.
+        ``supports_native_history``; the others receive the call without it.
         """
         generate_response = getattr(self.provider, "generate_response", None)
         if generate_response is None:

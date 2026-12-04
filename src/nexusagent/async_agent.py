@@ -5,9 +5,9 @@
 bound, and the same rule that tool failures become error results instead of
 crashing the run. It also mirrors the sync conversation-memory contract
 (ADR 0012): remembered turns are composed into the prompt of each run and
-successful runs record their turns. The sync ``Agent`` stays unchanged and
-first-class; the two loops are deliberately parallel implementations so
-neither can break the other (ADR 0006).
+successful runs record their turns. The two loops are separate
+implementations by design, so a change to one cannot silently affect the
+other (ADR 0006).
 """
 
 from __future__ import annotations
@@ -88,13 +88,12 @@ class AsyncAgent:
         ``generate_response()`` path is used, unchanged.
 
         With memory configured (ADR 0012), semantics mirror the sync
-        ``Agent.run()`` exactly: remembered turns reach the provider either
-        composed into the prompt text (byte-for-byte the pre-1.5 behavior)
-        or as the structured ``history`` keyword for providers whose
-        ``supports_native_history`` flag is set (ADR 0014), in which case
-        ``prompt`` carries the raw user input. A successful run records
-        ``(user, input_text)`` and ``(assistant, output)``; failed runs
-        record nothing.
+        ``Agent.run()``: remembered turns reach the provider either
+        composed into the prompt text or as the structured ``history``
+        keyword for providers whose ``supports_native_history`` flag is
+        set (ADR 0014), in which case ``prompt`` carries the raw user
+        input. A successful run records ``(user, input_text)`` and
+        ``(assistant, output)``; failed runs record nothing.
         """
         if not isinstance(input_text, str):
             raise TypeError("input_text must be a string")
@@ -182,8 +181,7 @@ class AsyncAgent:
 
         The ``history`` keyword is forwarded only to providers that opted
         into native history threading via ``supports_native_history``;
-        every other provider keeps receiving exactly the pre-1.5 keyword
-        set.
+        the others receive the call without it.
         """
         if getattr(self.provider, "supports_native_history", False):
             response: ProviderResponse = await self.provider.generate_response(

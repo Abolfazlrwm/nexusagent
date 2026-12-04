@@ -1,3 +1,5 @@
+"""The application-level runtime factory used by the CLI and quickstarts."""
+
 from __future__ import annotations
 
 from nexusagent.config import Settings

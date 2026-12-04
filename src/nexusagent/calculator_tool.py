@@ -2,10 +2,11 @@
 
 Evaluates arithmetic expressions with the usual operator precedence
 (``*``/``/`` bind tighter than ``+``/``-``, all left-associative) over a
-safe hand-written tokenizer and parser — no ``eval``, no ``exec``, no
-imports beyond :mod:`re`. Since v1.9.1 the tool accepts full chains
-(``2 + 3 * 4``), not just single binary operations, so the demo brain
-can route natural arithmetic straight through the tool loop.
+safe hand-written tokenizer and parser — no ``eval``, no ``exec``, only
+standard-library helpers (:mod:`re` for the number pattern, :mod:`math`
+for the finiteness check). Full chains (``2 + 3 * 4``) are accepted, not
+just single binary operations, so the demo brain can route natural
+arithmetic straight through the tool loop.
 """
 
 from __future__ import annotations

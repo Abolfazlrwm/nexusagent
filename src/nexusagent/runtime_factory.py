@@ -1,3 +1,5 @@
+"""Compose a runtime with the built-in tool registry and executor."""
+
 from __future__ import annotations
 
 from nexusagent.config import Settings

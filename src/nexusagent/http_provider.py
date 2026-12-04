@@ -256,7 +256,7 @@ def _iter_sse_data(response: Any) -> Iterator[str]:
 
 class HttpProvider(Provider):
     def __init__(self, config: ProviderConfig | None = None) -> None:
-        self.config = config or ProviderConfig()
+        self.config = ProviderConfig() if config is None else config
 
     def generate(self, prompt: str) -> str:
         response = self.generate_response(prompt)
