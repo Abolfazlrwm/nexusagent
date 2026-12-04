@@ -85,7 +85,7 @@ def test_fact_sheet_entries(provider: DemoProvider, prompt: str, expected: str):
     assert expected in response.text
 
 
-def test_unknown_noun_gets_an_honest_offline_answer(provider: DemoProvider):
+def test_unknown_noun_gets_the_offline_fallback(provider: DemoProvider):
     response = provider.generate_response("what color is a quasar?")
 
     assert isinstance(response, TextResponse)
@@ -100,10 +100,10 @@ def test_fact_sheet_noun_matching_is_case_and_space_insensitive(provider: DemoPr
     assert "Blue" in response.text
 
 
-# -- the honest fallback -------------------------------------------------
+# -- the fallback -------------------------------------------------
 
 
-def test_open_ended_questions_fall_back_honestly(provider: DemoProvider):
+def test_open_ended_questions_fall_back_to_text(provider: DemoProvider):
     response = provider.generate_response("explain quantum entanglement")
 
     assert isinstance(response, TextResponse)
@@ -216,7 +216,7 @@ def test_name_is_remembered_across_two_agent_runs():
     assert "earlier run" in second.output
 
 
-def test_who_am_i_without_memory_is_honest(provider: DemoProvider):
+def test_who_am_i_without_memory_says_it_does_not_know(provider: DemoProvider):
     response = provider.generate_response("what is my name?")
 
     assert isinstance(response, TextResponse)
