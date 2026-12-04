@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.3] - 2026-12-04
+
+### Fixed
+
+- **`create_async_runtime` no longer drops the retry setting** — the sync
+  factory passed `Settings.retries` into `ProviderConfig` and the async
+  twin did not, so `NEXUS_RETRIES` was silently ignored on the whole
+  async path. The async runtime now forwards it like the sync one.
+- **`nexusagent chat --provider NAME` remembers the conversation** — the
+  demo brain always got a bounded memory, but real providers built a
+  memory-less runtime, so follow-up prompts saw nothing and `/reset`
+  had nothing to reset. Every chat session now carries the same
+  `InMemoryMemory(max_turns=16)`, matching what the REPL documented all
+  along.
+- **`get_logger("agent")` is namespaced** — the docstring promised a
+  logger under `nexusagent.`; bare names now actually land there
+  (`nexusagent.agent`), and prefixed names pass through unchanged.
+- **CLI polish** — `--help` lists the `tool` and `chat` subcommands it
+  dispatches, Ctrl+C on a one-shot run exits with a clean
+  `nexusagent: interrupted` instead of a traceback, and the two
+  construction error paths catch the same exception tuple.
+- **`DemoProvider` handles an empty prompt** — `generate()` on a
+  whitespace-only prompt no longer raises `IndexError`; it falls through
+  to the normal fallback answer.
+
+### Docs
+
+- Corrected the public-surface count in `docs/architecture.md` (41 names,
+  not the stale 33), the supported-versions table in `SECURITY.md`
+  (1.9.x), and `.env.example` (`NEXUS_MODEL` is required for
+  `openai`/`anthropic`/`gemini`, and the `claude-sonnet-4-5` example now
+  matches the README).
+- Re-ran the benchmark suite and refreshed `docs/BENCHMARKS.md` with the
+  current numbers and date.
+- README: the orchestration snippet is runnable as printed, the three
+  provider sections no longer read as one paragraph stamped out three
+  times, and the numbers (statements, tests) match the tree.
+- CHANGELOG compare links for 1.6.0–1.9.2 restored, and the release
+  dates now match the git tags.
+
+### Tests
+
+- New coverage for the async retry setting, chat memory on the
+  `--provider` path and logger namespacing; a few CLI regression tests
+  that duplicated earlier cases verbatim were removed.
+
 ## [1.9.2] - 2026-11-29
 
 ### Added
@@ -51,12 +97,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unchanged. 14 new tests (1404 → 1418) including end-to-end
   `agent.run("what is 2+2*3?") == "2+2*3 equals 8."`.
 
-## [1.9.0] - 2026-11-23
+## [1.9.0] - 2026-11-26
 
 ### Added
 
 - **`nexusagent chat` — the offline chat REPL (ADR 0018)** — the
-  zero-config quickstart becomes one command: `pip install
+  whole quickstart: `pip install
   nexusagent-runtime && nexusagent chat`. The default brain is the
   shipped offline `DemoProvider` (ADR 0016/0017) wired to the real tool
   registry, tool executor and `InMemoryMemory(max_turns=16)` — math
@@ -93,10 +139,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   closest known noun (`what color is the skys?` → "did you mean 'sky'?"),
   a total miss suggests the closest topic (`tell me about the moon
   landing` → "did you mean how far the moon is?"), and both keep the
-  honest fallback beneath them. Prompts touching no topic still get the
+  plain fallback beneath them. Prompts touching no topic still get the
   unchanged plain fallback, a pinned byte-stable constant.
-- The fallback and capabilities replies now advertise the new reach, so
-  the next visitor's first question is one the brain can answer.
+- The fallback and capabilities replies now mention the new topics.
 - 29 new offline tests (1352 → 1381): the user's exact chess question,
   all 16 knowledge entries, case/punctuation insensitivity, sun-vs-moon
   scoring, byte-for-byte determinism, both suggestion paths and the
@@ -125,7 +170,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   offline; added to the CI examples smoke.
 
 
-## [1.6.0] - 2026-11-23
+## [1.6.0] - 2026-11-22
 
 ### Added
 
@@ -219,7 +264,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Persistent conversation memory — `SQLiteMemory` (ADR 0013)** — the
   same opt-in, provider-agnostic memory contract as 1.2.0, now backed by
   a local SQLite database file so history survives process restarts,
-  still at zero runtime dependencies:
+  still with no runtime dependencies:
   - One new public name at the package root (36 → 37, additive per ADR
     0010): `SQLiteMemory(path, max_turns=100)` — a drop-in `Memory`
     implementation storing turns in a `turns` table via the standard
@@ -251,7 +296,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - ADR 0013 (`docs/adr/0013-sqlite-memory.md`), README persistent-memory
   section + example, architecture and concepts updated, PROJECT_STATUS
-  honesty gap "No persistence for memory" retired.
+  drops the "No persistence for memory" entry.
 
 ### Tests
 
@@ -268,7 +313,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **In-process conversation memory (ADR 0012)** — opt-in, provider-agnostic
-  memory so the agent carries context across runs, still at zero runtime
+  memory so the agent carries context across runs, still with no runtime
   dependencies:
   - New public names at the package root (33 → 36, additive per ADR 0010):
     `ConversationTurn` (one validated, frozen `user`/`assistant` turn),
@@ -313,7 +358,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (ADR 0011) — transient request-level failures are retried in the
   shared transport, so all four HTTP-based providers (`http`, `openai`,
   `anthropic`, `gemini`) gain the policy at once, on both the request
-  and the streaming paths, still at zero runtime dependencies:
+  and the streaming paths, still with no runtime dependencies:
   - Retryable failures: connection errors (`URLError`), timeouts, and
     HTTP 429, 500, 502, 503, 504. Every other status (authentication,
     bad requests, other 4xx) and every protocol-level response error
@@ -393,7 +438,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Streaming responses** (ADR 0009) — text arrives as it is generated, on
-  every HTTP adapter, under both runtimes, still at zero runtime
+  every HTTP adapter, under both runtimes, still with no runtime
   dependencies (SSE parsed with the standard library):
   - `Provider.stream_response()` / `AsyncProvider.stream_response()`: yields
     zero or more `StreamTextDelta` fragments as text arrives, then exactly
@@ -455,7 +500,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Configuration: `model` required, `endpoint` optional (defaults to the
     official API), `api_key` optional (sent as the `x-goog-api-key`
     header, never a query parameter; gateways may not need one) — still
-    zero runtime dependencies, no vendor SDK.
+    no vendor SDK, no new dependencies.
   - `max_tokens` is optional here (unlike Anthropic): no
     `generationConfig` is sent by default; an explicit override must be a
     positive integer and is sent as `generationConfig.maxOutputTokens`.
@@ -495,7 +540,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     the native `is_error` flag of `tool_result`.
   - Configuration: `model` required, `endpoint` optional (defaults to the
     official API), `api_key` optional (sent as `x-api-key`; gateways may
-    not need one) — still zero runtime dependencies, no vendor SDK.
+    not need one) — still no vendor SDK, no new dependencies.
   - `max_tokens` (required by the wire format) defaults to 1024 and can be
     overridden per provider instance with a positive integer.
 - Shared HTTP transport `nexusagent.http_provider.post_json()` now backs
@@ -569,7 +614,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `Error: ` prefix.
   - Configuration: `model` required, `endpoint` optional (defaults to the
     official API), `api_key` optional (local servers need none) — still
-    zero runtime dependencies, no vendor SDK.
+    no vendor SDK, no new dependencies.
 - Shared HTTP transport `nexusagent.http_provider.post_json()` used by both
   HTTP-based providers; timeout handling, error mapping and key-safety are
   defined in one place.
@@ -677,7 +722,14 @@ The **import name** remains `nexusagent`.
   variables, and the factory layer (`create_runtime`,
   `create_application_runtime`).
 
-[Unreleased]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.3...HEAD
+[1.9.3]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.2...v1.9.3
+[1.9.2]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.1...v1.9.2
+[1.9.1]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.0...v1.9.1
+[1.9.0]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.8.0...v1.9.0
+[1.8.0]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.7.0...v1.8.0
+[1.7.0]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.6.0...v1.7.0
+[1.6.0]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.2.0...v1.3.0
