@@ -1,7 +1,7 @@
 """The offline demo brain (ADR 0016), end to end.
 
 ``DemoProvider`` ships with the runtime so you can run the real Agent —
-bounded tool loop, memory, streaming — with zero API keys and zero
+bounded tool loop, memory, streaming — without API keys and without
 network. This example exercises all four tricks deterministically:
 
     "what color is the sky?"  -> fact-sheet answer (Rayleigh scattering)
@@ -9,7 +9,7 @@ network. This example exercises all four tricks deterministically:
     "what is 144 / 12?"       -> real tool loop via the calculator tool
     "my name is Sara"         -> recorded by InMemoryMemory (ADR 0012)
     "what is my name?"        -> recovered from the composed transcript
-    "tell me about jazz"      -> the honest fallback (no keys, no model)
+    "tell me about jazz"      -> the fallback answer (no keys, no model)
 
 Run: python examples/demo_provider.py
 """

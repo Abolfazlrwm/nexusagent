@@ -1,28 +1,21 @@
 # NexusAgent — Project Status (Snapshot)
 
-This file exists so that whoever picks this project back up — even months
-later — can understand exactly what works, what doesn't exist yet, and
-where to resume without re-reading the entire history.
+This file exists so that whoever picks this project back up, even months
+later, can see what works, what doesn't exist yet, and where to resume
+without re-reading the entire history.
 
-## Current state: WORKING and STABLE — 1.9
+## Current state: WORKING and STABLE (1.9)
 
 - **1.0.0 declared API stability** (ADR 0010): the full public surface is
   `nexusagent.__all__` at the package root, governed by SemVer and pinned
   by `tests/test_public_api.py`; vendor wire adapters, built-in demo tools
-  and internal factories stay internal by design. Since 1.0 the surface
-  only grew additively: 33 names at 1.0.0, 36 at 1.2.0 (conversation
-  memory, ADR 0012), 37 at 1.3.0 (persistent SQLite memory, ADR 0013),
-  still 37 at 1.4.0 (CLI `--version` flag and the in-browser live demo —
-  no surface change) and at 1.5.0 (native per-vendor history threading,
-  ADR 0014 — a capability flag and an additive keyword, no new root
-  names), 40 at 1.6.0 (minimal multi-agent orchestration, ADR 0015 —
-  `AgentTeam`, `TeamResult`, `create_provider_router`) and 41 at 1.7.0
-  (the offline demo brain, ADR 0016 — `DemoProvider`) and still 41 at 1.8.0
-  (the demo brain knowledge sheet, ADR 0017 — behavior only, no new root names) and
-  still 41 at 1.9.0 (`nexusagent chat`, ADR 0018 — CLI layer, no new root names)
-  and still 41 at 1.9.1 (calculator chains fix — behavior only)
-  and still 41 at 1.9.2 (the knowledge sheet grows 16 → 25 entries,
-  ADR 0017 — behavior only).
+  and internal factories stay internal by design. The surface has grown
+  only additively since: memory backends (1.2.0/1.3.0, ADR 0012/0013),
+  orchestration (1.6.0, ADR 0015) and the demo brain (1.7.0, ADR 0016)
+  brought it from 33 names to the current 41; the releases in between
+  and after (retries, history threading, the knowledge sheet,
+  `nexusagent chat`, calculator chains) added behavior without new root
+  names.
 - **1.1.0 added automatic HTTP retries** (ADR 0011); **1.2.0 added
   in-process conversation memory** (ADR 0012); **1.3.0 added the
   persistent SQLite memory backend** (ADR 0013); **1.4.0 added a
@@ -34,14 +27,12 @@ where to resume without re-reading the entire history.
   the offline chat REPL** (ADR 0018); **1.9.1 taught the calculator full
   arithmetic chains**; **1.9.2 grew the knowledge sheet from 16 to 25
   closed facts** (ADR 0017) — all additive, all offline-tested.
-- 1434 tests, all passing.
+- 1,400+ tests, all passing.
 - `ruff check .` and `ruff format --check .` — clean.
 - `mypy --strict` — clean.
 - `pytest` enforces a coverage floor of 95% (currently ~99%).
 - `python scripts/check.py` — passes.
 - No known bugs, no known regressions, no unfinished/half-done code.
-
-This is a safe point to stop at. Nothing is broken or left mid-change.
 
 ## What NexusAgent can actually do today
 
@@ -81,15 +72,14 @@ A real, working, tested agent runtime that can:
   record every successful run's `(user, assistant)` exchange and compose
   the remembered transcript into the next run's prompt via
   `compose_prompt()`. Provider-agnostic (the Provider contract is
-  untouched), sync and async, failed runs record nothing; an empty
-  memory composes the input byte-for-byte.
+  untouched), sync and async, failed runs record nothing; with an empty
+  memory the composed prompt is just the input, unchanged.
 - **Rehydrate memory natively per vendor** (ADR 0014): the OpenAI,
   Anthropic and Gemini adapters opt into structured history — remembered
   turns ride the wire as real `messages` / `contents` entries (roles
   intact, `assistant` → `model` on Gemini) instead of a flattened
-  transcript; every other provider keeps the composed prompt
-  byte-for-byte, and the vendor-neutral `http` protocol deliberately
-  stays frozen.
+  transcript; every other provider keeps the composed prompt, and the
+  vendor-neutral `http` protocol stays frozen on purpose.
 - **Keep memory across restarts with `SQLiteMemory`** (ADR 0013): the
   same three-method contract and FIFO semantics, persisted to a local
   SQLite database file (stdlib `sqlite3`, still zero dependencies).
@@ -107,14 +97,14 @@ A real, working, tested agent runtime that can:
   become `TeamResult(success=False)` results, and `agent_name` records
   who answered. One hop per prompt: no graphs, no handoff chains, no
   shared team memory.
-- **Run the full loop with zero API keys** (ADR 0016): `DemoProvider`
-  answers a small closed fact sheet (colors chief among them — the sky
+- **Run the full loop with no API keys** (ADR 0016): `DemoProvider`
+  answers a small closed fact sheet (colors chief among them: the sky
   comes back blue with Rayleigh scattering), routes chain math through
   the real calculator tool loop, remembers names across runs from the
   composed transcript, streams word by word, understands the ADR 0015
   routing-decision shape so an `AgentTeam` runs offline, and falls back
-  honestly on everything else. Deterministic by contract — same prompt,
-  same answer.
+  on everything else it cannot answer. Deterministic by contract: same
+  prompt, same answer.
 - **Run the same runtime under asyncio** (`AsyncAgent`, `AsyncRuntime`,
   `create_async_runtime`): the sync `Agent`/`Runtime` stay first-class, and
   the async layer mirrors them contract-for-contract. Sync providers (fake,
@@ -155,8 +145,9 @@ lower layers from depending upward on higher ones.
 - **No planning layer.** Within a run the loop is single-agent and the
   orchestration layer (ADR 0015) routes each prompt to exactly one
   member in one hop: no plan-then-execute, no multi-hop handoff chains,
-  no shared team-level memory, and no async mirror of `AgentTeam` yet —
-  each is a scoped follow-up with its own ADR, not a hidden deficiency.
+  no shared team-level memory, and no async mirror of `AgentTeam` yet.
+  Each is a scoped follow-up with its own ADR rather than a hidden
+  deficiency.
 
 ## Next natural steps (in order)
 
@@ -165,8 +156,8 @@ lower layers from depending upward on higher ones.
 3. ~~Persistent SQLite memory backend (ADR 0013)~~ — released in 1.3.0.
 4. ~~Native per-vendor history threading (additive `history` keyword on
    the Provider contract, rehydrated by each adapter)~~ — released in
-   1.5.0 (ADR 0014); the vendor-neutral `http` protocol deliberately
-   keeps the composed transcript (additive-frozen).
+   1.5.0 (ADR 0014); the vendor-neutral `http` protocol keeps the
+   composed transcript (additive-frozen).
 5. ~~Planning / multi-agent orchestration~~ — released in 1.6.0 as the
    minimal router-over-agents layer (ADR 0015). The async mirror of the
    team is the remaining half of this item; each further extension

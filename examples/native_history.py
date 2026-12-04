@@ -60,8 +60,8 @@ def main() -> None:
         print()
 
     # The second request carries the remembered conversation as REAL
-    # messages — this is what changed in 1.5 (before, the transcript was
-    # flattened into a single user message):
+    # messages (native history threading, ADR 0014) instead of a
+    # transcript flattened into a single user message:
     second_messages = captured[1]["messages"]
     assert second_messages == [
         {"role": "user", "content": "My name is Sara"},

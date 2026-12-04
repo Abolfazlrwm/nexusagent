@@ -17,7 +17,7 @@ gateway, a 429 from a rate limiter, a 503 from an overloaded server —
 surfaced immediately as a `ProviderRequestError` and ended the run. Real
 LLM backends fail transiently often enough that every caller was
 reinventing the same retry loop above the library. The gap was listed
-honestly in the README ("Retries / backoff on HTTP failures ❌") and in
+plainly in the README ("Retries / backoff on HTTP failures ❌") and in
 PROJECT_STATUS as the next candidate after 1.0.
 
 The design has to respect the foundations: the transport is shared by all
@@ -75,7 +75,7 @@ never retry once the server has started answering.**
 ## Consequences
 
 - The README's "Retries / backoff ❌" gap is retired; the remaining
-  honest gaps are memory/planning/orchestration and further vendor
+  known gaps are memory/planning/orchestration and further vendor
   adapters.
 - Defaults are safe: 2 retries add at most a few seconds to a failing
   run and turn most transient blips into successful runs. `NEXUS_RETRIES=0`

@@ -34,7 +34,7 @@ and will not be added ad hoc.
 
 - Honest limitation: one agent run is one synchronous call; no streaming
   tokens, no parallel tool execution.
-- Deterministic testing: 600+ tests run in seconds with no async fixtures.
+- Deterministic testing: the suite runs in seconds with no async fixtures.
 - Callers who need concurrency can run multiple `Runtime`s in their own
   threads/processes — the core is stateless per run.
 - A future async core would likely be a parallel set of classes rather than

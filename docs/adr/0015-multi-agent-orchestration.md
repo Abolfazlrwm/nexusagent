@@ -22,12 +22,12 @@ is orchestration: more than one specialist agent behind a single entry
 point, so a math question reaches the math agent and a greeting reaches
 the greeter without the caller dispatching by hand.
 
-PROJECT_STATUS named the candidate honestly: "Multi-agent orchestration
+PROJECT_STATUS listed the candidate plainly: "Multi-agent orchestration
 (an explicit, minimal router-over-agents layer — no framework, no
 graphs)". The wording matters. Mature frameworks ship DAGs, shared black-
 board state, planner/executor loops and automatic handoff negotiation.
 That is exactly the kind of machinery this runtime refuses: it cannot be
-kept honest under a 99%+ coverage gate, it hides control flow inside
+well covered by the suite, it hides control flow inside
 graph objects, and it duplicates what the bounded tool loop already does
 well — one input, one agent, a traceable loop, an explicit result.
 
@@ -100,6 +100,6 @@ state, no handoff graph.**
 - The demo can show the whole story offline with `ScriptedProvider`
   and `FakeProvider`: a router prompt, a routing decision, a member
   agent's tool loop — the same trace style as every earlier scene.
-- Known limits, named honestly: one routing hop per prompt (no
+- Known limits, stated in the README: one routing hop per prompt (no
   chains), no shared team memory, no async mirror. Each is a scoped
   follow-up, not a hidden deficiency.

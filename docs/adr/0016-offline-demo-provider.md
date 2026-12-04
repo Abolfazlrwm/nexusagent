@@ -8,7 +8,7 @@
 
 Every provider in the runtime answers from somewhere: OpenAI, Anthropic and
 Gemini need API keys and a network; `FakeProvider` answers `fake response: …`
-and `ScriptedProvider` replays a fixed queue. Both are honest, but neither is
+and `ScriptedProvider` replays a fixed queue. Both are truthful, but neither is
 satisfying for the two moments the library actually gets shown to people:
 
 1. **The browser demo** — a visitor types "what color is sky" into the free-form
@@ -18,7 +18,7 @@ satisfying for the two moments the library actually gets shown to people:
    loop, with real tool calls and real memory, before someone hands you an API
    key.
 
-What was missing is a provider whose answers are *worth reading*, while staying
+What was missing is a provider whose answers have actual content, while staying
 deterministic, offline and dependency-free — the same three properties that
 make the rest of the runtime auditable.
 
@@ -37,7 +37,7 @@ answers from three layers, in order:
    them: the sky (Rayleigh scattering), the sun, grass, leaves, blood, snow,
    bananas, roses, sunsets. Closed on purpose: a fact sheet can be byte-stable
    and test-asserted; a hallucinated encyclopedia cannot.
-3. **Small talk and name memory**, then **the honest fallback**: what this
+3. **Small talk and name memory**, then **the fallback**: what this
    provider is, what it can do, and which real providers to wire next.
 
 Determinism is the contract: same prompt, same tool state → same answer. That
@@ -66,7 +66,7 @@ winning — exactly what a `supports_native_history=False` provider sees.
   working name memory — with a visible note that the brain is offline.
 - Quickstarts and classrooms run the full loop offline:
   `Agent(DemoProvider(), tool_registry=create_tool_registry(), memory=InMemoryMemory())`.
-- The fact sheet is deliberately small. Growing it is additive and boring —
+- The fact sheet is small on purpose. Growing it is additive and low risk —
   the moment it would need judgment, the answer belongs to a real provider.
 - Root surface 40 → 41 (`DemoProvider`), pinned by `tests/test_public_api.py`.
 - Rejected on purpose: making the fact sheet open-ended (that is a model, not

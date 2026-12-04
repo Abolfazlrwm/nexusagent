@@ -8,9 +8,9 @@
 [![CodeQL](https://github.com/Abolfazlrwm/nexusagent/actions/workflows/codeql.yml/badge.svg)](https://github.com/Abolfazlrwm/nexusagent/actions/workflows/codeql.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**A modular runtime for AI agents in Python — zero runtime dependencies, a small readable core, and an honest feature list.**
+**A modular runtime for AI agents in Python. Standard library only, a small core you can actually read, and a feature list that matches reality.**
 
-Most agent frameworks hand you a galaxy of abstractions. NexusAgent is the opposite: ~1,700 statements of typed, contract-tested core that you can read in one sitting — providers, tools, a bounded autonomous tool loop, an async mirror of the whole stack, and a CLI. Nothing hidden, nothing magic.
+Most agent frameworks hand you a galaxy of abstractions. NexusAgent goes the other way: about 2,100 statements of typed, contract-tested core that you can read in one sitting. Providers, tools, a bounded autonomous tool loop, an async mirror of the whole stack, a CLI. That's the whole feature list, and every line of it is below.
 
 > **▶ Try it live, right now:** open the [in-browser demo](https://abolfazlrwm.github.io/nexusagent/) —
 > it loads the real wheel from PyPI (via Pyodide) and runs the actual agent loop, tool loop and
@@ -32,14 +32,14 @@ print(runtime.execute_tool("calculator", "2 + 3"))  # 5
 
 ## Why NexusAgent
 
-- **Zero runtime dependencies** — the whole core is the Python standard library. `pip install nexusagent-runtime` pulls nothing else.
+- **No runtime dependencies** — the whole core is the Python standard library. `pip install nexusagent-runtime` pulls nothing else.
 - **Automatic retries** — transient HTTP failures (connection errors, timeouts, 429/5xx) are retried with exponential backoff, full jitter and `Retry-After` support. See [ADR 0011](docs/adr/0011-http-retry-backoff.md).
-- **Conversation memory** — opt-in memory composes remembered turns into each run's prompt, so the agent carries context across runs with any provider — in-process (`InMemoryMemory`) or persisted to a local SQLite file (`SQLiteMemory`). See [ADR 0012](docs/adr/0012-conversation-memory.md) and [ADR 0013](docs/adr/0013-sqlite-memory.md).
+- **Conversation memory** — opt-in memory composes remembered turns into each run's prompt, so the agent carries context across runs with any provider. In-process (`InMemoryMemory`) or persisted to a local SQLite file (`SQLiteMemory`). See [ADR 0012](docs/adr/0012-conversation-memory.md) and [ADR 0013](docs/adr/0013-sqlite-memory.md).
 - **Stable public API** — 1.0 declares SemVer stability over the full root surface; a CI-pinned test fails on any accidental removal, rename or silent addition. See [ADR 0010](docs/adr/0010-1.0-api-stability-and-versioning-policy.md).
-- **Readable by design** — the core is small enough to audit in an afternoon; architecture rules are enforced by tests, not comments.
-- **Honest** — the feature list below says what exists *and what doesn't*. No fake benchmarks, no aspirational docs.
+- **Readable** — the core is small enough to audit in an afternoon, and the architecture rules are enforced by tests rather than comments.
+- **Documented limits** — the feature table below also lists what is *not* implemented. No aspirational docs.
 - **Typed** — ships `py.typed`; the source itself passes `mypy --strict`.
-- **Tested** — 1300+ contract tests, ≥95% coverage floor enforced in CI.
+- **Tested** — 1,400+ contract tests, ≥95% coverage floor enforced in CI.
 
 ## Features
 
@@ -64,7 +64,7 @@ print(runtime.execute_tool("calculator", "2 + 3"))  # 5
 | Persistent conversation memory (local SQLite file, same contract) | ✅ [ADR 0013](docs/adr/0013-sqlite-memory.md) |
 | Native per-vendor history threading (real `messages`/`contents` roles) | ✅ [ADR 0014](docs/adr/0014-native-history-threading.md) |
 | Multi-agent orchestration (explicit router-over-agents team) | ✅ [ADR 0015](docs/adr/0015-multi-agent-orchestration.md) |
-| Offline demo brain — run the full loop with zero API keys | ✅ [ADR 0016](docs/adr/0016-offline-demo-provider.md) |
+| Offline demo brain — run the full loop with no API keys | ✅ [ADR 0016](docs/adr/0016-offline-demo-provider.md) |
 | Planning (plan-then-execute), multi-hop handoff chains, graph engines | ❌ |
 
 ## Architecture
@@ -92,7 +92,7 @@ concepts: [docs/concepts.md](docs/concepts.md) · decisions:
 
 ```bash
 pip install nexusagent-runtime
-nexusagent chat   # chat with the runtime in your terminal — offline, no API keys
+nexusagent chat   # chat with the runtime in your terminal (offline, no API keys)
 ```
 
 > The **import name** is `nexusagent`; the **PyPI distribution** is
@@ -113,9 +113,9 @@ python scripts/check.py   # lint + format + mypy --strict + tests
 
 ### Everything public imports from the root
 
-Since 1.0 the complete public API — the agent layers, factories, the
-`Provider` contract, the tool layer, the typed errors and the offline
-testing providers — imports from the package root and is covered by the
+Since 1.0 the complete public API (agent layers, factories, the
+`Provider` contract, the tool layer, the typed errors, the offline
+testing providers) imports from the package root and is covered by the
 stability contract (see [ADR 0010](docs/adr/0010-1.0-api-stability-and-versioning-policy.md)):
 
 ```python
@@ -136,7 +136,7 @@ the root is guaranteed stable.
 
 ### Chat in your terminal
 
-`nexusagent chat` opens a conversation with the runtime — offline by
+`nexusagent chat` opens a conversation with the runtime: offline by
 default, streamed word by word, with the real tool loop and memory
 behind it (ADR 0018):
 
@@ -173,16 +173,17 @@ python examples/tool_loop_demo.py
 ```
 
 Starts a local "model backend" speaking the [HTTP protocol](docs/protocol.md),
-requests the calculator, and turns the result into a final answer — no API
+requests the calculator, and turns the result into a final answer. No API
 key, no internet.
 
 ### OpenAI-compatible providers
 
-The `openai` provider speaks the Chat Completions wire format — OpenAI
-itself, plus every compatible server (Ollama, LM Studio, vLLM, OpenRouter,
-Groq, ...). Tool calling works end to end: tools are advertised as functions
-with a single `input` string parameter, and results (including errors) are
-fed back to the model. Zero dependencies — no vendor SDK.
+The `openai` provider speaks the Chat Completions wire format. That covers
+OpenAI itself plus every compatible server (Ollama, LM Studio, vLLM,
+OpenRouter, Groq, ...). Tool calling works end to end: tools are advertised
+as functions with a single `input` string parameter, and results, errors
+included, are fed back to the model. No vendor SDK — plain `urllib` and the
+standard library.
 
 ```bash
 export NEXUS_PROVIDER=openai
@@ -197,11 +198,11 @@ the API key. Design details: [ADR 0005](docs/adr/0005-openai-compatible-provider
 
 ### Anthropic-compatible providers
 
-The `anthropic` provider speaks the Anthropic Messages wire format — Anthropic
-itself, plus compatible gateways. Tool calling works end to end: tools are
-advertised with a JSON Schema of a single `input` string parameter, and results
-(including errors, via the native `is_error` flag) are fed back to the model.
-Zero dependencies — no vendor SDK.
+The `anthropic` provider speaks the Anthropic Messages wire format, so it
+works with Anthropic itself and with compatible gateways. Tools are
+advertised with a JSON Schema of a single `input` string parameter, and
+tool results travel back to the model with Anthropic's native `is_error`
+flag when they fail. Also dependency-free, like everything else here.
 
 ```bash
 export NEXUS_PROVIDER=anthropic
@@ -217,11 +218,11 @@ Design details: [ADR 0007](docs/adr/0007-anthropic-compatible-provider.md).
 
 ### Gemini provider
 
-The `gemini` provider speaks Google's Gemini `generateContent` wire format —
-Gemini itself, plus compatible gateways. Tool calling works end to end: tools
-are declared with a single `input` string parameter (Gemini's uppercase Schema
-enums), and results (including errors, fed back inside the `functionResponse`
-object) are given back to the model. Zero dependencies — no vendor SDK.
+The `gemini` provider speaks Google's Gemini `generateContent` wire format,
+and the same story applies: Gemini itself plus compatible gateways, tool
+calling included. Tools are declared with a single `input` string parameter
+(Gemini's uppercase Schema enums), and tool results are fed back inside the
+`functionResponse` object, errors included. No SDK, no dependencies.
 
 ```bash
 export NEXUS_PROVIDER=gemini
@@ -239,8 +240,9 @@ server's **base URL** — the adapter appends
 
 ### Streaming responses
 
-Every HTTP adapter can stream text as it is generated — Server-Sent Events,
-parsed with the standard library, still zero runtime dependencies. Pass an
+Every HTTP adapter can stream text as it is generated. The wire format is
+Server-Sent Events, parsed with the standard library, so the runtime stays
+dependency-free. Pass an
 `on_delta` callback and it fires with every text fragment as it arrives;
 the returned result still carries the complete answer. Without the callback
 nothing changes.
@@ -261,13 +263,14 @@ Design details: [ADR 0009](docs/adr/0009-streaming-responses.md).
 
 ### Automatic retries
 
-Transient HTTP failures — connection errors, timeouts, and `429`/`5xx`
-statuses — are retried automatically on every HTTP provider, on both the
+Transient HTTP failures (connection errors, timeouts, and `429`/`5xx`
+statuses) are retried automatically on every HTTP provider, on both the
 request and the streaming paths. Backoff starts at 0.5s, doubles per
 attempt and caps at 8s, with full jitter so concurrent clients do not
 retry in lockstep; an integer `Retry-After` hint from the server wins
-when present (bounded by the same cap). Permanent failures —
-authentication, bad requests, other `4xx` — fail fast as always, and a
+when present (bounded by the same cap). Permanent failures such as
+authentication errors, bad requests and other `4xx` statuses fail fast as
+always, and a
 mid-stream failure is never retried, so streamed fragments never repeat.
 
 ```bash
@@ -280,7 +283,7 @@ Design details: [ADR 0011](docs/adr/0011-http-retry-backoff.md).
 
 By default every run is independent. Give the runtime an in-process memory
 and each successful run records its user input and final answer, then the
-next run's prompt carries that transcript — the model remembers names,
+next run's prompt carries that transcript, so the model remembers names,
 decisions and earlier results across runs. The provider contract is
 touched nowhere, so memory works with every provider, including your own
 subclasses; a bounded FIFO keeps long sessions flat (`max_turns`, default
@@ -311,7 +314,7 @@ history across restarts, hand the runtime a `SQLiteMemory`: turns live in
 a local SQLite database file (`sqlite3` is in the standard library, so
 still zero dependencies), the bounded-FIFO semantics and `max_turns` cap
 match the in-process backend, and the oldest rows are evicted the same
-way — the eviction itself is persisted.
+way; the eviction itself is persisted.
 
 ```python
 from nexusagent import SQLiteMemory, create_runtime
@@ -340,10 +343,10 @@ By default (and for every custom provider) the remembered transcript is
 composed into the prompt text. The three vendor-native adapters opt into
 something better (ADR 0014): with memory configured they rehydrate the
 remembered turns into their wire format's real multi-message
-conversation — OpenAI and Anthropic send proper `user`/`assistant`
-`messages` entries, Gemini sends `contents` with `model` role — so the
-model sees the conversation exactly the way its API is designed to
-receive it, not a flattened transcript. Providers that have not opted in
+conversation: OpenAI and Anthropic send proper `user`/`assistant`
+`messages` entries, Gemini sends `contents` with `model` role, so the
+model sees the conversation the way its API is designed to receive it,
+not a flattened transcript. Providers that have not opted in
 keep the composed prompt byte-for-byte.
 
 ```python
@@ -369,25 +372,50 @@ request body. Design details: [ADR 0014](docs/adr/0014-native-history-threading.
 ### Multi-agent orchestration
 
 One prompt, one specialist, one answer: `AgentTeam` maps names to
-`Agent` instances and asks a router — a plain callable you can read —
-which member handles each prompt. The selected member's bounded tool
+`Agent` instances and asks a router (a plain callable you can read) which
+member handles each prompt. The selected member's bounded tool
 loop, its tools, its memory and its streaming all run unchanged, and
 `TeamResult.agent_name` records who answered. A routing failure is a
 failed result with the reason in `output`, never a crash mid-loop.
 `create_provider_router` builds the LLM-decides variant from any
 `Provider`: one `generate()` call listing the names, then a documented,
-deterministic parse — no graphs, no handoff chains, no shared state
+deterministic parse. No graphs, no handoff chains, no shared state
 (ADR 0015).
 
 ```python
-from nexusagent import Agent, AgentTeam, ScriptedProvider, TextResponse, create_provider_router
+from nexusagent import (
+    Agent,
+    AgentTeam,
+    ScriptedProvider,
+    TextResponse,
+    ToolCallRequest,
+    ToolExecutor,
+    ToolRegistry,
+    create_provider_router,
+)
+from nexusagent.calculator_tool import CalculatorTool
 
-router = create_provider_router(scripted_router_provider, ["greeter", "math"])
+router = create_provider_router(
+    ScriptedProvider([TextResponse("math")]),  # the router's decision, offline here
+    ["greeter", "math"],
+)
+
+math_registry = ToolRegistry()
+math_registry.register(CalculatorTool())
 
 team = AgentTeam(
     {
         "greeter": Agent(ScriptedProvider([TextResponse("Nice to meet you, Sara!")])),
-        "math": math_agent_with_calculator_tool,
+        "math": Agent(
+            ScriptedProvider(
+                [
+                    ToolCallRequest(tool_name="calculator", tool_input="19 + 23"),
+                    TextResponse("19 + 23 = 42, of course."),
+                ]
+            ),
+            tool_registry=math_registry,
+            tool_executor=ToolExecutor(),
+        ),
     },
     router,
 )
@@ -404,19 +432,18 @@ memory-backed member. Design details:
 
 ### The offline demo brain
 
-`DemoProvider` ships with the runtime so the full loop — bounded tool loop,
-memory, streaming — runs with zero API keys and zero network, and still
-answers questions worth reading: the sky comes back blue with the reason
-(Rayleigh scattering) — asked as "what color" or "why" alike — chess answers
-that white moves first, the speed of light, the sun/moon distances, the
-boiling point of water, pi, planets, Shakespeare, the deepest point of the
-ocean and nineteen more closed facts come off a
-keyword-scored knowledge sheet (ADR 0017), math goes through the real
-calculator tool, and your name is remembered across runs. It is deterministic
-by contract (same prompt, same answer), it understands the ADR 0015
-routing-decision shape so an `AgentTeam` runs offline, and every miss turns
-into a did-you-mean for the closest sheet topic before the truthful fallback
-names the real providers to wire next (ADR 0016).
+`DemoProvider` ships with the runtime so the full loop, tool calls and
+streaming included, runs with no API keys and no network. The sky question
+comes back blue with the reason (Rayleigh scattering), however it is asked;
+chess answers that white moves first; the speed of light, the sun/moon
+distances, the boiling point of water, pi, planets, Shakespeare, the
+deepest point of the ocean and nineteen more closed facts come off a
+keyword-scored knowledge sheet (ADR 0017). Math goes through the real
+calculator tool, and your name is remembered across runs. The provider is
+deterministic by contract (same prompt, same answer), it understands the
+ADR 0015 routing-decision shape so an `AgentTeam` runs offline, and every
+miss turns into a did-you-mean for the closest sheet topic before the
+fallback names the real providers to wire next (ADR 0016).
 
 ```python
 from nexusagent import Agent, DemoProvider, InMemoryMemory, ToolExecutor
@@ -442,7 +469,7 @@ Design details: [ADR 0016](docs/adr/0016-offline-demo-provider.md) and
 
 ### Async runtime
 
-The async layer mirrors the sync contracts one-to-one — `await runtime.run(...)`,
+The async layer mirrors the sync contracts one-to-one: `await runtime.run(...)`,
 `await runtime.execute_tool(...)`, and awaited `AsyncTool` tools. Sync providers
 (including `openai`) keep working under the event loop through a thread bridge,
 with zero runtime dependencies.

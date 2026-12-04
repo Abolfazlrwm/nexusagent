@@ -91,8 +91,9 @@ adapter in front of OpenAI, Anthropic, or a local model server and you have
 a provider with zero code changes to the core. See
 [protocol.md](../protocol.md), and
 [`examples/http_provider_local.py`](../../examples/http_provider_local.py)
-for a working local backend. Vendor adapters are tracked as future work in
-[ADR 0002](../adr/0002-tool-call-wire-format-and-agent-loop.md).
+for a working local backend. Built-in vendor adapters (OpenAI, Anthropic,
+Gemini) exist alongside it; [ADR 0002](../adr/0002-tool-call-wire-format-and-agent-loop.md)
+defines the wire contract they all share.
 
 ## Testing your provider
 
