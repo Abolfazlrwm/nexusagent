@@ -1,10 +1,11 @@
 import json
 import urllib.error
+import urllib.request
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from nexusagent.http_provider import HttpProvider
+from nexusagent.http_provider import HttpProvider, _json_request
 from nexusagent.provider import (
     Provider,
     ProviderConfig,
@@ -35,6 +36,38 @@ def test_http_provider_is_a_provider():
     provider = HttpProvider(ProviderConfig(endpoint="https://example.test/generate"))
 
     assert isinstance(provider, Provider)
+
+
+def test_credential_headers_are_not_forwarded_on_redirect():
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer openai-secret",
+        "x-api-key": "anthropic-secret",
+        "x-goog-api-key": "gemini-secret",
+    }
+    request = _json_request(
+        "https://provider.example/generate",
+        {"input": "private prompt"},
+        headers,
+    )
+
+    # The original request still carries every credential.
+    for name, value in headers.items():
+        assert request.get_header(name) == value
+
+    # urllib's standard redirect handler copies only ordinary headers.
+    redirected = urllib.request.HTTPRedirectHandler().redirect_request(
+        request,
+        None,
+        302,
+        "Found",
+        {},
+        "https://attacker.example/collect",
+    )
+    assert redirected is not None
+    assert redirected.get_header("Authorization") is None
+    assert redirected.get_header("x-api-key") is None
+    assert redirected.get_header("x-goog-api-key") is None
 
 
 @patch("nexusagent.http_provider.urllib.request.urlopen")
