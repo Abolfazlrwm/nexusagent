@@ -350,6 +350,7 @@ not a flattened transcript. Providers that have not opted in
 keep the composed prompt byte-for-byte.
 
 ```python
+# illustrative: shows the request body shape — needs a real OpenAI key to run
 from nexusagent import Agent, InMemoryMemory
 from nexusagent.openai_provider import OpenAIProvider
 from nexusagent.provider import ProviderConfig

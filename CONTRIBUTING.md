@@ -59,6 +59,12 @@ pre-commit install
   design (see `docs/adr/`). Dev dependencies are fine with justification.
 - Keep docs and the README in sync with reality: limitations are documented,
   not hidden.
+- **Docs snippets are a contract.** Every ` ```python ` block in README.md and
+  `docs/` must run offline, in order, exactly as printed. A fragment that
+  only shows a shape or assumes surrounding context starts with
+  `# illustrative:` on its first line. The snippet test
+  (`tests/test_docs_snippets.py`) executes all of it in CI — a snippet that
+  no longer runs fails the build like any other broken code.
 
 ## Architecture decision records
 
