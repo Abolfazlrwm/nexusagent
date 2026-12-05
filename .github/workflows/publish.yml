@@ -19,9 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
 
@@ -34,7 +34,7 @@ jobs:
       - name: Twine metadata check
         run: twine check dist/*
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dist
           path: dist/
@@ -49,10 +49,58 @@ jobs:
       id-token: write
       contents: read
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: dist
           path: dist/
 
       - name: Publish
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+
+  # The pdoc API reference on gh-pages used to drift behind releases (it
+  # shipped 1.9.0 docs for three releases). This job makes the regeneration
+  # a step of the release train: it runs after the wheel is on PyPI and
+  # commits the fresh reference to the gh-pages branch, leaving the demo
+  # and coverage badge untouched.
+  docs:
+    name: Regenerate API reference (gh-pages)
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: package
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Install package and pdoc
+        # The source-path form sidesteps pdoc's flaky detection of editable
+        # installs; the package is installed anyway so imports resolve.
+        run: |
+          pip install "./package" pdoc
+          pdoc package/src/nexusagent --output-directory api-docs
+
+      - name: Push fresh API reference to gh-pages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 --branch gh-pages \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            gh-pages
+          rm -rf gh-pages/api
+          cp -r api-docs gh-pages/api
+          cd gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add api
+          if git diff --cached --quiet; then
+            echo "API reference unchanged; nothing to commit"
+          else
+            git commit -m "docs: regenerate API reference for ${GITHUB_REF_NAME}"
+            git push origin gh-pages
+          fi

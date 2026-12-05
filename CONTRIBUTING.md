@@ -85,8 +85,9 @@ the publishing, you do the numbering:
 3. **Tag and push**: `git tag vX.Y.Z && git push origin main vX.Y.Z`. The
    tag push triggers `Publish to PyPI`, which builds sdist + wheel, runs
    `twine check`, and uploads via Trusted Publishing (OIDC — no tokens live
-   in the repo). The GitHub release is then created from the same changelog
-   notes.
+   in the repo). The same workflow then regenerates the pdoc API reference
+   onto `gh-pages` (`/api/`), so the published reference always matches the
+   wheel, and the GitHub release is created from the same changelog notes.
 4. **Bump the demo mirrors in the same train.** The in-browser demo pins the
    exact version (`micropip.install("nexusagent-runtime==X.Y.Z")`) in both
    the `gh-pages` branch (GitHub Pages) and the Vercel deployment. A wheel
