@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.4] - 2026-12-05
+
+### Added
+
+- **SUPPORT.md** — a single "where to get help" page (documentation, the
+  in-browser demo, issue templates, private security reporting), wired into
+  the issue-template contact links so it is one click away from the
+  "New issue" screen instead of buried in README prose.
+- **Release process documented** — CONTRIBUTING.md gains a Releases &
+  versioning section: SemVer bump rules, `__version__` as the single source
+  of truth, the tag → Trusted Publishing flow, and the demo-mirror pin bump
+  (`gh-pages` + Vercel both pin the exact wheel) as a mandatory step of every
+  release train, not an afterthought.
+
+### Changed
+
+- **CI hardening** — `ci.yml` now declares workflow-level least-privilege
+  permissions (`contents: read`; the coverage-badge job keeps its scoped
+  `contents: write` at the job level) and every job has an explicit
+  `timeout-minutes`. `publish.yml` gained a non-cancelling concurrency guard
+  plus job timeouts: a queue delay can never leave a released tag
+  half-uploaded.
+- **PyPI keywords broadened** — added `streaming`, `openai`, `anthropic`,
+  `gemini` and `pyodide` so the package surfaces in searches for the
+  adapters it actually ships. Metadata only; no runtime code changed in this
+  release (1,431 tests still green, coverage 98.35%).
+
 ## [1.9.3] - 2026-12-04
 
 ### Fixed
@@ -722,7 +749,8 @@ The **import name** remains `nexusagent`.
   variables, and the factory layer (`create_runtime`,
   `create_application_runtime`).
 
-[Unreleased]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.3...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.4...HEAD
+[1.9.4]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.3...v1.9.4
 [1.9.3]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.2...v1.9.3
 [1.9.2]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.1...v1.9.2
 [1.9.1]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.0...v1.9.1
