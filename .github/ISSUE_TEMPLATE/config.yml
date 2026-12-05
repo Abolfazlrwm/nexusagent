@@ -1,2 +1,8 @@
 blank_issues_enabled: false
-contact_links: []
+contact_links:
+  - name: Documentation & guides
+    url: https://github.com/Abolfazlrwm/nexusagent/tree/main/docs
+    about: Concepts, guides (custom tools/providers, async, streaming) and the protocol reference.
+  - name: Live in-browser demo
+    url: https://abolfazlrwm.github.io/nexusagent/
+    about: Runs the real PyPI wheel via Pyodide — often answers "does it work with X?" faster than an issue.
