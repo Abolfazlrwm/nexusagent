@@ -7,10 +7,17 @@ on:
 
 permissions: {}
 
+# Never cancel a publish mid-flight: a cancelled upload of a released tag is
+# worse than waiting for the queue to drain.
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build distributions
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -36,6 +43,7 @@ jobs:
     name: Publish to PyPI (Trusted Publishing / OIDC)
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: pypi
     permissions:
       id-token: write
