@@ -52,6 +52,31 @@ _BODY_SNIPPET_MAX_CHARS = 200
 _SSE_DATA_FIELD = "data:"
 _SSE_ACCEPT_VALUE = "text/event-stream"
 
+# Credential headers are kept in urllib's unredirected header collection.
+# HTTPRedirectHandler copies ordinary headers to a new URL; this prevents
+# API keys from being forwarded to a redirect target. Configure the final
+# provider endpoint directly if it normally responds with a redirect.
+_SENSITIVE_HEADERS = {"authorization", "x-api-key", "x-goog-api-key"}
+
+
+def _json_request(
+    endpoint: str,
+    body: dict[str, object],
+    headers: dict[str, str],
+) -> urllib.request.Request:
+    request = urllib.request.Request(
+        endpoint,
+        data=json.dumps(body).encode("utf-8"),
+        method="POST",
+    )
+    for name, value in headers.items():
+        if name.lower() in _SENSITIVE_HEADERS:
+            request.add_unredirected_header(name, value)
+        else:
+            request.add_header(name, value)
+    return request
+
+
 # Retry policy (ADR 0011): transient request-level failures — connection
 # errors, timeouts and these HTTP statuses — are retried with exponential
 # backoff plus full jitter. Other statuses are permanent and fail fast.
@@ -148,12 +173,7 @@ def post_json(
     typed provider errors (never leaking credentials), and decodes the JSON
     response. Callers own their configuration checks and wire formats.
     """
-    request = urllib.request.Request(
-        endpoint,
-        data=json.dumps(body).encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
+    request = _json_request(endpoint, body, headers)
 
     response = _open_response(request, timeout, retries)
 
@@ -213,12 +233,7 @@ def post_sse(
     already seen must not repeat. Callers own their configuration checks
     and wire formats.
     """
-    request = urllib.request.Request(
-        endpoint,
-        data=json.dumps(body).encode("utf-8"),
-        headers={"Accept": _SSE_ACCEPT_VALUE, **headers},
-        method="POST",
-    )
+    request = _json_request(endpoint, body, {"Accept": _SSE_ACCEPT_VALUE, **headers})
 
     response = _open_response(request, timeout, retries)
 
