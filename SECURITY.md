@@ -7,7 +7,7 @@ security fixes.
 
 | Version | Supported |
 | ------- | --------- |
-| 1.9.x   | ✅        |
+| 1.11.x  | ✅        |
 | < 1.9   | ❌        |
 
 ## Reporting a vulnerability
