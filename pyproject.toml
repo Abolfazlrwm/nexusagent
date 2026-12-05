@@ -44,6 +44,7 @@ nexusagent = "nexusagent.main:main"
 [project.urls]
 Homepage = "https://github.com/Abolfazlrwm/nexusagent"
 Documentation = "https://abolfazlrwm.github.io/nexusagent/"
+"API Reference" = "https://abolfazlrwm.github.io/nexusagent/api/"
 Repository = "https://github.com/Abolfazlrwm/nexusagent"
 Changelog = "https://github.com/Abolfazlrwm/nexusagent/blob/main/CHANGELOG.md"
 Issues = "https://github.com/Abolfazlrwm/nexusagent/issues"
@@ -74,7 +75,9 @@ addopts = "--cov=nexusagent --cov-report=term-missing"
 asyncio_mode = "strict"
 
 [tool.coverage.report]
-fail_under = 95
+# Actual coverage sits above 98%; the floor keeps honest code at 97 so a
+# meaningful regression in test depth trips CI before it ships.
+fail_under = 97
 show_missing = true
 
 [tool.mypy]
