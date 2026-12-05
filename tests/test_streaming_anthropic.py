@@ -112,7 +112,7 @@ def test_stream_sends_anthropic_version_and_api_key_headers():
     captured: dict[str, object] = {}
 
     def fake_urlopen(request, timeout=None):
-        captured["headers"] = request.headers
+        captured["headers"] = dict(request.header_items())
         return make_stream([])
 
     with patch(URLOPEN_TARGET, side_effect=fake_urlopen), pytest.raises(ProviderResponseError):
