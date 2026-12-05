@@ -11,7 +11,19 @@ license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = []
 dynamic = ["version"]
-keywords = ["ai-agents", "agent-runtime", "llm", "tools", "providers", "async"]
+keywords = [
+    "ai-agents",
+    "agent-runtime",
+    "llm",
+    "tools",
+    "providers",
+    "async",
+    "streaming",
+    "openai",
+    "anthropic",
+    "gemini",
+    "pyodide",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
