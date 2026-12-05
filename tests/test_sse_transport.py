@@ -128,7 +128,7 @@ def test_post_sse_sends_accept_event_stream_header():
     captured = {}
 
     def fake_urlopen(request, timeout=None):
-        captured["headers"] = request.headers
+        captured["headers"] = dict(request.header_items())
         return make_stream([])
 
     with patch(URLOPEN_TARGET, side_effect=fake_urlopen):
@@ -142,7 +142,7 @@ def test_post_sse_passes_caller_auth_header():
     captured = {}
 
     def fake_urlopen(request, timeout=None):
-        captured["headers"] = request.headers
+        captured["headers"] = dict(request.header_items())
         return make_stream([])
 
     with patch(URLOPEN_TARGET, side_effect=fake_urlopen):
