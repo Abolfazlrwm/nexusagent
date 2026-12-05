@@ -39,7 +39,7 @@ print(runtime.execute_tool("calculator", "2 + 3"))  # 5
 - **Readable** — the core is small enough to audit in an afternoon, and the architecture rules are enforced by tests rather than comments.
 - **Documented limits** — the feature table below also lists what is *not* implemented. No aspirational docs.
 - **Typed** — ships `py.typed`; the source itself passes `mypy --strict`.
-- **Tested** — 1,400+ contract tests, ≥95% coverage floor enforced in CI.
+- **Tested** — 1,400+ contract tests, ≥97% coverage floor enforced in CI.
 
 ## Features
 
