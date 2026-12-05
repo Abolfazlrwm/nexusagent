@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-05
+
+### Added
+
+- **`create_async_application_runtime()`** — the async twin of
+  `create_application_runtime()` (ADR 0019): the same three built-in tools,
+  executed through `AsyncToolExecutor` under the event loop. Until now the
+  async quickstart had no tool-capable factory — bare
+  `create_async_runtime()` wires no registry, so `execute_tool()` raised
+  `AsyncAgent requires a ToolRegistry`. The root public surface grows
+  41 → 42 names (deliberate pin update, per ADR 0010).
+
+### Changed
+
+- **Docs snippets are a contract** — a new CI test executes every runnable
+  Python block in README.md and `docs/` offline, in order; fragments that
+  only show a shape or assume surrounding context are explicitly marked
+  with a first-line `# illustrative:` comment. The first run immediately
+  caught a real lie: the async guide's main example raised the
+  ToolRegistry error above — which is exactly what this release fixes.
+- **Coverage floor raised 95% → 97%** (actual sits above 98%), so a
+  meaningful regression in test depth trips CI before it ships.
+- **CI installs are cached** — `setup-python` now restores the pip cache in
+  all four CI jobs, keyed on `pyproject.toml`.
+- **`API Reference` project URL** added to the PyPI metadata, pointing at
+  the auto-regenerated pdoc reference.
+
 ## [1.10.0] - 2026-12-05
 
 ### Added
@@ -773,7 +800,8 @@ The **import name** remains `nexusagent`.
   variables, and the factory layer (`create_runtime`,
   `create_application_runtime`).
 
-[Unreleased]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.4...v1.10.0
 [1.9.4]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.3...v1.9.4
 [1.9.3]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.2...v1.9.3
