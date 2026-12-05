@@ -73,7 +73,7 @@ def capture_request(**config_kwargs: object):
     def fake_urlopen(request, timeout=None):
         captured["url"] = request.get_full_url()
         captured["method"] = request.get_method()
-        captured["headers"] = request.headers
+        captured["headers"] = dict(request.header_items())
         captured["body"] = json.loads(request.data.decode("utf-8"))
         return make_stream(events_list)
 
