@@ -15,157 +15,323 @@
 <meta name="twitter:title" content="NexusAgent — the readable AI agent runtime">
 <meta name="twitter:description" content="Zero runtime dependencies, bounded tool loop, memory, streaming — try the in-browser demo, no install, no API keys.">
 <meta name="twitter:image" content="https://abolfazlrwm.github.io/nexusagent/assets/social-preview.png">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⬡</text></svg>">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l8.5 5v10L12 22 3.5 17V7z' fill='none' stroke='%234493f8' stroke-width='2'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
 <style>
-  :root {
-    --bg: #0b0f14; --bg2: #0f151d; --panel: #121924; --panel2: #161f2c;
-    --line: #1f2a38; --text: #e7ecf3; --muted: #8b98a9; --faint: #5d6b7d;
-    --accent: #6d6af8; --accent2: #22d3ee; --green: #34d399; --amber: #fbbf24;
-    --red: #f87171; --blue: #7dd3fc; --violet: #c4b5fd; --pink: #f472b6; --slate: #94a3b8;
-    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
-    --sans: Inter, "SF Pro Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
-  :focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; border-radius: 4px; }
-  body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; }
-  a { color: var(--accent2); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+/* ---------------------------------------------------------------------------
+   NexusAgent demo — design system.
+   One source of truth: tokens first, components second. No gradients, no
+   glow shadows, no translucent "glass" surfaces, no emoji glyphs. Color does
+   not carry meaning on its own; every state also has text or an icon.
+   --------------------------------------------------------------------------- */
+:root {
+  /* surfaces */
+  --bg: #0d1117;
+  --surface: #11161d;
+  --surface-2: #171d27;
+  --surface-3: #1c2430;
+  --line: #232b37;
+  --line-strong: #344052;
+  --term-bg: #0a0d12;
 
-  /* nav */
-  nav { position: sticky; top: 0; z-index: 50; background: rgba(11,15,20,.82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-  .nav-in { display: flex; align-items: center; gap: 18px; height: 60px; }
-  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: .2px; color: var(--text); }
-  .logo .hex { color: var(--accent2); font-size: 20px; }
-  .logo b { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  nav .spacer { flex: 1; }
-  nav a.item { color: var(--muted); font-size: 14px; padding: 6px 10px; border-radius: 8px; }
-  nav a.item:hover { color: var(--text); background: var(--panel2); text-decoration: none; }
+  /* text */
+  --text: #e6edf3;
+  --muted: #9aa4b2;
+  --faint: #6e7a89;
 
-  /* hero */
-  header.hero { padding: 84px 0 48px; position: relative; overflow: hidden; }
-  header.hero::before { content: ""; position: absolute; inset: -40% -20% auto; height: 150%;
-    background: radial-gradient(600px 300px at 25% 20%, rgba(109,106,248,.16), transparent 60%),
-                radial-gradient(700px 350px at 75% 10%, rgba(34,211,238,.12), transparent 60%);
-    pointer-events: none; }
-  .hero .wrap { position: relative; }
-  h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.12; letter-spacing: -1px; font-weight: 800; margin: 18px 0 14px; }
-  h1 .grad { background: linear-gradient(92deg, var(--accent) 0%, var(--accent2) 55%, var(--green) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .tagline { color: var(--muted); font-size: clamp(16px, 2.2vw, 19px); max-width: 760px; }
-  .tagline b { color: var(--text); }
-  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-  .badges img { height: 20px; border-radius: 4px; }
-  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
-  .btn { display: inline-flex; align-items: center; gap: 9px; padding: 11px 18px; border-radius: 12px;
-         font-size: 15px; font-weight: 600; border: 1px solid var(--line); cursor: pointer; transition: .15s; }
-  .btn:hover { text-decoration: none; transform: translateY(-1px); }
-  .btn.primary { background: linear-gradient(92deg, var(--accent), #4f46e5); color: #fff; border-color: transparent;
-                 box-shadow: 0 8px 24px rgba(109,106,248,.25); }
-  .btn.primary:hover { box-shadow: 0 10px 30px rgba(109,106,248,.4); }
-  .btn.ghost { background: var(--panel); color: var(--text); }
-  .btn.ghost:hover { border-color: var(--accent); }
+  /* one accent, used sparingly */
+  --accent: #4493f8;
+  --accent-strong: #1f6feb;
+  --accent-hover: #388bfd;
+  --on-accent: #ffffff;
 
-  section { padding: 44px 0; }
-  .kicker { color: var(--accent2); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; }
-  h2 { font-size: clamp(24px, 3.6vw, 34px); letter-spacing: -.5px; margin: 8px 0 6px; font-weight: 750; }
-  .sub { color: var(--muted); max-width: 780px; }
+  /* semantic states (paired with text labels, never color-only) */
+  --ok: #3fb950;
+  --warn: #d29922;
+  --err: #f85149;
 
-  /* demo */
-  .demo-shell { display: grid; grid-template-columns: 340px 1fr; gap: 18px; margin-top: 26px; }
-  @media (max-width: 880px) { .demo-shell { grid-template-columns: 1fr; } }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-  .panel .head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel2); }
-  .dot { width: 11px; height: 11px; border-radius: 50%; }
-  .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
-  .panel .title { color: var(--muted); font-size: 13px; font-family: var(--mono); margin-left: 4px; }
-  .status { margin-left: auto; font-size: 12px; font-family: var(--mono); color: var(--faint);
-            border: 1px solid var(--line); padding: 3px 10px; border-radius: 99px; }
-  .status.ready { color: var(--green); border-color: rgba(52,211,153,.4); }
-  .status.loading { color: var(--amber); border-color: rgba(251,191,36,.4); }
+  /* trace kind colors — GitHub-dark syntax palette */
+  --k-info: #7d8590;
+  --k-run: #7ee2df;
+  --k-provider: #79c0ff;
+  --k-model: #d2a8ff;
+  --k-tool: #ffa657;
+  --k-delta: #8b949e;
+  --k-answer: #3fb950;
+  --k-error: #f85149;
+  --k-memory: #56d4dd;
+  --k-wire: #a5d6ff;
+  --k-route: #e2c08d;
 
-  .scenarios { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
-  .scen { text-align: left; background: var(--panel2); border: 1px solid var(--line); color: var(--text);
-          border-radius: 12px; padding: 13px 15px; cursor: pointer; transition: .15s; width: 100%; }
-  .scen:hover:not(:disabled) { border-color: var(--accent); transform: translateX(2px); }
-  .scen:disabled { opacity: .45; cursor: not-allowed; }
-  .scen b { display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
-  .scen span { display: block; color: var(--muted); font-size: 12.5px; margin-top: 3px; line-height: 1.45; }
-  .scen .ico { font-size: 16px; }
-  .user-row { display: flex; gap: 8px; margin-top: 4px; }
-  .user-row input { flex: 1; background: var(--bg2); border: 1px solid var(--line); color: var(--text);
-                    border-radius: 10px; padding: 11px 13px; font-size: 14px; font-family: var(--mono); }
-  .user-row input:focus { border-color: var(--accent); }
-  .user-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .user-row button { background: linear-gradient(92deg, var(--accent), #4f46e5); border: none; color: #fff;
-                     font-weight: 600; padding: 0 16px; border-radius: 10px; cursor: pointer; font-size: 14px; }
-  .user-row button:disabled { opacity: .45; cursor: not-allowed; }
+  /* type scale */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14.5px;
+  --fs-base: 16px;
+  --fs-lg: 19px;
+  --fs-xl: 25px;
+  --fs-2xl: clamp(32px, 5.4vw, 52px);
 
-  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; }
-  .chips-label { color: var(--faint); font-size: 11.5px; font-family: var(--mono); margin-right: 2px; }
-  .chip { background: var(--bg2); border: 1px solid var(--line); color: var(--slate); font-family: var(--mono);
-          font-size: 12px; padding: 5px 11px; border-radius: 99px; cursor: pointer; transition: .15s; }
-  .chip:hover:not(:disabled) { color: var(--text); border-color: var(--accent2); }
-  .chip:disabled { opacity: .45; cursor: not-allowed; }
-  .hint { color: var(--faint); font-size: 12px; padding: 0 16px 14px; line-height: 1.5; }
-  .hint code { color: var(--slate); font-family: var(--mono); background: var(--bg2); padding: 1px 5px; border-radius: 5px; }
+  /* spacing scale */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-6: 24px; --s-8: 32px; --s-12: 48px; --s-16: 64px;
 
-  .term { font-family: var(--mono); font-size: 13px; line-height: 1.75; background: #0a0e13; height: 520px;
-          overflow-y: auto; padding: 16px 18px; }
-  .term .line { white-space: pre-wrap; word-break: break-word; display: flex; gap: 10px; }
-  .term .line .t { color: var(--faint); flex-shrink: 0; }
-  .term .kind { flex-shrink: 0; min-width: 92px; font-weight: 600; }
-  .k-run { color: var(--pink); } .k-provider { color: var(--blue); } .k-model { color: var(--violet); }
-  .k-tool { color: var(--amber); } .k-delta { color: var(--slate); } .k-answer { color: var(--green); }
-  .k-memory { color: var(--accent2); } .k-info { color: var(--faint); } .k-error { color: var(--red); }
-  .k-wire { color: var(--accent); font-weight: 600; }
-  .k-route { color: var(--cyan, #22d3ee); font-weight: 600; }
-  .term .msg { color: #cdd6e0; }
-  .term .line.answer .msg { color: var(--green); }
-  .cursor { display: inline-block; width: 8px; height: 15px; background: var(--accent2); vertical-align: -2px;
-            animation: blink 1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
+  /* radii */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
 
-  /* features */
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 26px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; transition: .15s; }
-  .card:hover { border-color: rgba(109,106,248,.5); transform: translateY(-2px); }
-  .card .ico { font-size: 22px; }
-  .card h3 { font-size: 15.5px; margin: 10px 0 6px; }
-  .card p { color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+  /* fonts */
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: Inter, "SF Pro Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 
-  /* code */
-  .code-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 26px; }
-  .code-card { background: #0a0e13; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-  .code-card .head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px;
-                     border-bottom: 1px solid var(--line); background: var(--panel2); color: var(--muted); font-size: 12.5px; font-family: var(--mono); }
-  .copy { background: none; border: 1px solid var(--line); color: var(--muted); font-size: 11.5px; padding: 4px 10px;
-          border-radius: 7px; cursor: pointer; font-family: var(--mono); }
-  .copy:hover { color: var(--text); border-color: var(--accent); }
-  .code-card pre { padding: 16px; font-family: var(--mono); font-size: 13px; line-height: 1.7; overflow-x: auto; color: #cdd6e0; }
-  .kw { color: var(--violet); } .st { color: var(--green); } .fn { color: var(--blue); } .cm { color: var(--faint); }
+  --nav-h: 58px;
+}
 
-  /* ADRs */
-  .adr-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
-  .adr { display: inline-flex; align-items: center; gap: 7px; background: var(--panel); border: 1px solid var(--line);
-         padding: 8px 13px; border-radius: 99px; color: var(--muted); font-size: 13px; font-family: var(--mono); transition: .15s; }
-  .adr:hover { border-color: var(--accent2); color: var(--text); text-decoration: none; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--fs-base);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 1px 6px;
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
 
-  footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 28px 0 44px; color: var(--faint); font-size: 13.5px; }
-  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+/* skip link — hidden until focused */
+.skip {
+  position: absolute; left: var(--s-4); top: -48px; z-index: 100;
+  background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  padding: var(--s-2) var(--s-3); font-size: var(--fs-sm);
+  transition: top .12s ease-out;
+}
+.skip:focus-visible { top: var(--s-2); }
+
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 var(--s-6); }
+
+/* --------------------------------------------------------------- nav */
+nav {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.nav-in { display: flex; align-items: center; gap: var(--s-4); height: var(--nav-h); }
+.logo {
+  display: flex; align-items: center; gap: var(--s-2);
+  font-weight: 700; font-size: 17px; letter-spacing: .2px; color: var(--text);
+}
+.logo:hover { text-decoration: none; }
+.logo .ico { color: var(--accent); }
+nav .spacer { flex: 1; }
+nav a.item { color: var(--muted); font-size: var(--fs-md); padding: 6px 10px; border-radius: var(--r-sm); white-space: nowrap; }
+nav a.item:hover { color: var(--text); background: var(--surface-2); text-decoration: none; }
+@media (max-width: 720px) {
+  nav a.item.optional { display: none; }
+  .nav-in { gap: var(--s-2); }
+  nav a.item { padding: 6px 6px; font-size: var(--fs-sm); }
+}
+
+/* --------------------------------------------------------------- hero */
+.hero { padding: var(--s-16) 0 var(--s-12); border-bottom: 1px solid var(--line); }
+.overline {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  color: var(--muted); font-size: var(--fs-xs); font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1.6px;
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: 5px 12px; background: var(--surface);
+}
+.overline .ico { color: var(--ok); }
+h1 {
+  font-size: var(--fs-2xl); line-height: 1.14; letter-spacing: -1px;
+  font-weight: 800; margin: var(--s-6) 0 var(--s-4); max-width: 21ch;
+}
+h1 .accent { color: var(--accent); }
+.tagline { color: var(--muted); font-size: clamp(16px, 2vw, var(--fs-lg)); max-width: 740px; }
+.tagline b { color: var(--text); font-weight: 600; }
+.badges { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-6); }
+.badges img { height: 20px; border-radius: 4px; }
+.cta { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-8); }
+
+/* buttons — solid, bordered; no glow, no gradients */
+.btn {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  padding: 10px 18px; border-radius: var(--r-md);
+  font-size: var(--fs-md); font-weight: 600;
+  border: 1px solid var(--line-strong); cursor: pointer;
+  transition: background-color .12s ease-out, border-color .12s ease-out;
+}
+.btn:hover { text-decoration: none; }
+.btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.ghost { background: var(--surface); color: var(--text); }
+.btn.ghost:hover { border-color: var(--accent); }
+.btn .ico { flex-shrink: 0; }
+
+/* --------------------------------------------------------------- sections */
+section { padding: var(--s-12) 0; border-bottom: 1px solid var(--line); }
+section:last-of-type { border-bottom: none; }
+.kicker { color: var(--muted); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 2px; }
+h2 { font-size: clamp(23px, 3.4vw, 32px); letter-spacing: -.5px; margin: var(--s-2) 0; font-weight: 750; }
+.sub { color: var(--muted); max-width: 780px; }
+
+/* --------------------------------------------------------------- demo shell */
+.demo-shell { display: grid; grid-template-columns: 350px 1fr; gap: var(--s-4); margin-top: var(--s-6); }
+@media (max-width: 900px) { .demo-shell { grid-template-columns: 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.panel .head {
+  display: flex; align-items: center; gap: var(--s-2);
+  padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2);
+}
+.dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); }
+.dot.r { background: var(--err); } .dot.y { background: var(--warn); } .dot.g { background: var(--ok); }
+.panel .title { color: var(--muted); font-size: var(--fs-xs); font-family: var(--mono); margin-left: var(--s-1); }
+.status {
+  margin-left: auto; font-size: var(--fs-xs); font-family: var(--mono); color: var(--faint);
+  border: 1px solid var(--line-strong); padding: 3px 10px; border-radius: 999px; background: var(--surface);
+}
+.status.ready { color: var(--ok); border-color: var(--ok); }
+.status.loading { color: var(--warn); border-color: var(--warn); }
+
+.scenarios { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4); }
+.scen {
+  display: block; text-align: left;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--text);
+  border-radius: var(--r-md); padding: var(--s-3) var(--s-4); cursor: pointer; width: 100%;
+  transition: border-color .12s ease-out, background-color .12s ease-out;
+}
+.scen:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-3); }
+.scen:disabled { opacity: .45; cursor: not-allowed; }
+.scen b { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-md); font-weight: 650; }
+.scen b .ico { color: var(--muted); flex-shrink: 0; }
+.scen span { display: block; color: var(--muted); font-size: var(--fs-xs); margin-top: 4px; line-height: 1.5; }
+
+.user-row { display: flex; gap: var(--s-2); margin-top: var(--s-1); }
+.user-row input {
+  flex: 1; background: var(--term-bg); border: 1px solid var(--line-strong); color: var(--text);
+  border-radius: var(--r-md); padding: 10px 12px; font-size: var(--fs-md); font-family: var(--mono);
+}
+.user-row input::placeholder { color: var(--faint); }
+.user-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.user-row button {
+  background: var(--accent-strong); border: 1px solid var(--accent-strong); color: var(--on-accent);
+  font-weight: 600; padding: 0 18px; border-radius: var(--r-md); cursor: pointer; font-size: var(--fs-md);
+  transition: background-color .12s ease-out;
+}
+.user-row button:hover:not(:disabled) { background: var(--accent-hover); }
+.user-row button:disabled { opacity: .45; cursor: not-allowed; }
+
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: var(--s-2); }
+.chips-label { color: var(--faint); font-size: var(--fs-xs); font-family: var(--mono); margin-right: 2px; }
+.chip {
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); font-family: var(--mono);
+  font-size: var(--fs-xs); padding: 4px 11px; border-radius: 999px; cursor: pointer; transition: border-color .12s ease-out, color .12s ease-out;
+}
+.chip:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
+.chip:disabled { opacity: .45; cursor: not-allowed; }
+.hint { color: var(--faint); font-size: var(--fs-xs); padding: 0 var(--s-4) var(--s-4); line-height: 1.55; }
+.hint code { color: var(--muted); background: var(--surface-2); }
+
+.term {
+  font-family: var(--mono); font-size: var(--fs-sm); line-height: 1.72;
+  background: var(--term-bg); height: 500px; overflow-y: auto; padding: var(--s-4) 18px;
+}
+@media (max-width: 900px) { .term { height: 420px; } }
+.term .line { white-space: pre-wrap; word-break: break-word; display: flex; gap: 10px; }
+.term .line .t { color: var(--faint); flex-shrink: 0; }
+.term .kind { flex-shrink: 0; min-width: 92px; font-weight: 600; }
+.k-run { color: var(--k-run); } .k-provider { color: var(--k-provider); } .k-model { color: var(--k-model); }
+.k-tool { color: var(--k-tool); } .k-delta { color: var(--k-delta); } .k-answer { color: var(--k-answer); }
+.k-info { color: var(--k-info); } .k-error { color: var(--k-error); } .k-memory { color: var(--k-memory); }
+.k-wire { color: var(--k-wire); } .k-route { color: var(--k-route); }
+.term .line.answer .msg { color: var(--text); }
+
+/* --------------------------------------------------------------- features */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: var(--s-3); margin-top: var(--s-6); }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: var(--s-4) var(--s-4) var(--s-6);
+  transition: border-color .12s ease-out;
+}
+.card:hover { border-color: var(--line-strong); }
+.card .ico {
+  width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+  color: var(--accent); background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: var(--r-sm); margin-bottom: var(--s-3);
+}
+.card h3 { font-size: var(--fs-md); font-weight: 650; margin-bottom: 6px; }
+.card p { color: var(--muted); font-size: var(--fs-sm); line-height: 1.6; }
+
+/* --------------------------------------------------------------- code */
+.code-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); margin-top: var(--s-6); }
+@media (max-width: 880px) { .code-row { grid-template-columns: 1fr; } }
+.code-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.code-card .head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-2);
+  padding: 9px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2);
+  color: var(--muted); font-size: var(--fs-xs); font-family: var(--mono);
+}
+.code-card .copy {
+  background: var(--surface-3); border: 1px solid var(--line); color: var(--muted);
+  font-size: var(--fs-xs); font-family: var(--mono); padding: 3px 10px;
+  border-radius: var(--r-sm); cursor: pointer; transition: color .12s ease-out, border-color .12s ease-out;
+}
+.code-card .copy:hover { color: var(--text); border-color: var(--line-strong); }
+.code-card pre { padding: var(--s-4); overflow-x: auto; }
+.code-card code { background: none; border: none; padding: 0; font-size: var(--fs-sm); line-height: 1.75; }
+.kw { color: var(--k-model); } .fn { color: var(--k-provider); } .st { color: var(--k-answer); } .cm { color: var(--faint); }
+
+/* --------------------------------------------------------------- ADRs */
+.adr-row { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-6); }
+.adr {
+  background: var(--surface); border: 1px solid var(--line); color: var(--muted);
+  font-family: var(--mono); font-size: var(--fs-xs);
+  padding: 6px 12px; border-radius: var(--r-sm);
+  transition: color .12s ease-out, border-color .12s ease-out;
+}
+.adr:hover { color: var(--text); border-color: var(--accent); text-decoration: none; }
+
+/* --------------------------------------------------------------- footer */
+footer { border-top: 1px solid var(--line); padding: var(--s-8) 0; }
+.foot-in { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-8); justify-content: space-between; color: var(--faint); font-size: var(--fs-sm); }
+.foot-brand { display: flex; align-items: center; gap: var(--s-2); }
+.foot-brand .ico { color: var(--accent); }
+.foot-brand b { color: var(--text); }
+.foot-links a { color: var(--muted); }
+.foot-links a:hover { color: var(--text); }
+
+/* --------------------------------------------------------------- icons */
+.ico { width: 16px; height: 16px; flex-shrink: 0; }
+.card .ico-svg { width: 18px; height: 18px; }
+.sprite { display: none; }
 </style>
 </head>
 <body>
-
-<nav>
+<a class="skip" href="#demo">Skip to the live demo</a>
+<nav aria-label="Main">
   <div class="wrap nav-in">
-    <a class="logo" href="#top"><span class="hex">⬡</span>Nexus<b>Agent</b></a>
+    <a class="logo" href="#top"><svg class="ico" aria-hidden="true"><use href="#i-hex"/></svg>Nexus<b>Agent</b></a>
     <div class="spacer"></div>
     <a class="item" href="#demo">Live demo</a>
-    <a class="item" href="#features">Features</a>
-    <a class="item" href="https://github.com/Abolfazlrwm/nexusagent/blob/main/README.md">Docs</a>
-    <a class="item" href="https://github.com/Abolfazlrwm/nexusagent">GitHub</a>
+    <a class="item optional" href="#features">Features</a>
+    <a class="item optional" href="https://github.com/Abolfazlrwm/nexusagent/blob/main/README.md">Docs</a>
+    <a class="item optional" href="https://github.com/Abolfazlrwm/nexusagent">GitHub</a>
     <a class="item" href="https://pypi.org/project/nexusagent-runtime/">PyPI</a>
   </div>
 </nav>
@@ -173,31 +339,32 @@
 <header class="hero" id="top">
   <div class="wrap">
     <div class="badges">
-      <img alt="PyPI" src="https://img.shields.io/pypi/v/nexusagent-runtime?style=flat&colorA=121924&colorB=6d6af8">
-      <img alt="Python" src="https://img.shields.io/pypi/pyversions/nexusagent-runtime?style=flat&colorA=121924&colorB=1f2a38">
-      <img alt="CI" src="https://github.com/Abolfazlrwm/nexusagent/actions/workflows/ci.yml/badge.svg">
-      <img alt="CodeQL" src="https://github.com/Abolfazlrwm/nexusagent/actions/workflows/codeql.yml/badge.svg">
-      <img alt="License" src="https://img.shields.io/badge/license-MIT-blue?style=flat&colorA=121924&colorB=1f2a38">
-      <img alt="Tests" src="https://img.shields.io/badge/tests-1434_passing-34d399?style=flat&colorA=121924&colorB=1f2a38">
+      <img alt="PyPI version" src="https://img.shields.io/pypi/v/nexusagent-runtime?style=flat&colorA=11161d&colorB=2f81f7">
+      <img alt="Supported Python versions" src="https://img.shields.io/pypi/pyversions/nexusagent-runtime?style=flat&colorA=11161d&colorB=344052">
+      <img alt="CI status" src="https://github.com/Abolfazlrwm/nexusagent/actions/workflows/ci.yml/badge.svg">
+      <img alt="CodeQL status" src="https://github.com/Abolfazlrwm/nexusagent/actions/workflows/codeql.yml/badge.svg">
+      <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-344052?style=flat&colorA=11161d&colorB=344052">
+      <img alt="1434 tests passing" src="https://img.shields.io/badge/tests-1434_passing-3fb950?style=flat&colorA=11161d&colorB=3fb950">
     </div>
-    <h1>The <span class="grad">readable</span> AI agent runtime.</h1>
+    <h1>The <span class="accent">readable</span> AI agent runtime.</h1>
     <p class="tagline">Zero runtime dependencies, a core you can read in one sitting, a bounded
       autonomous tool loop, streaming, async, conversation memory — and an <b>honest</b> feature list.
       The page below runs the <b>real wheel from PyPI</b> inside your browser.</p>
     <div class="cta">
-      <a class="btn primary" href="#demo">▶&nbsp; Run the live demo</a>
-      <a class="btn ghost" href="https://github.com/Abolfazlrwm/nexusagent">★&nbsp; GitHub</a>
-      <a class="btn ghost" href="https://pypi.org/project/nexusagent-runtime/">⬡&nbsp; PyPI</a>
+      <a class="btn primary" href="#demo"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Run the live demo</a>
+      <a class="btn ghost" href="https://github.com/Abolfazlrwm/nexusagent"><svg class="ico" aria-hidden="true"><use href="#i-github"/></svg>GitHub</a>
+      <a class="btn ghost" href="https://pypi.org/project/nexusagent-runtime/"><svg class="ico" aria-hidden="true"><use href="#i-package"/></svg>PyPI</a>
     </div>
   </div>
 </header>
 
+<main>
 <section id="demo">
   <div class="wrap">
     <div class="kicker">Live demo · Pyodide + the actual PyPI wheel</div>
     <h2>Watch the agent loop think — in your browser</h2>
     <p class="sub">No install, no API keys. Click <b>Boot runtime</b> and this page loads CPython (WASM)
-      plus <code style="font-family:var(--mono)">nexusagent-runtime==1.9.4</code> straight from PyPI.
+      plus <code>nexusagent-runtime==1.9.4</code> straight from PyPI.
       The “model” is a small scripted router so everything stays offline and deterministic — the
       <b>agent loop, tool execution, memory and streaming are the real package code</b>, traced line by line.</p>
 
@@ -210,27 +377,27 @@
         </div>
         <div class="scenarios">
           <button class="scen" id="btn-boot" onclick="bootRuntime()">
-            <b><span class="ico">⬡</span> Boot runtime</b>
+            <b><svg class="ico" aria-hidden="true"><use href="#i-hex"/></svg>Boot runtime</b>
             <span>Loads Pyodide + the real wheel (~15&nbsp;MB, one time). Subsequent runs are instant.</span>
           </button>
           <button class="scen" onclick="runScenario('tool_loop')" disabled>
-            <b><span class="ico">🛠</span> Bounded tool loop</b>
+            <b><svg class="ico" aria-hidden="true"><use href="#i-loop"/></svg>Bounded tool loop</b>
             <span>The model asks for the <code>calculator</code> tool, the agent executes it and feeds the result back — watch both provider calls.</span>
           </button>
           <button class="scen" onclick="runScenario('memory')" disabled>
-            <b><span class="ico">🧠</span> Memory across runs</b>
+            <b><svg class="ico" aria-hidden="true"><use href="#i-chip"/></svg>Memory across runs</b>
             <span>Run one records the exchange; run two’s composed prompt carries the transcript — the model remembers.</span>
           </button>
           <button class="scen" onclick="runScenario('history')" disabled>
-            <b><span class="ico">🔗</span> Native history (new in 1.5)</b>
-            <span>The same remembered conversation, rehydrated by the real adapters into OpenAI / Anthropic / Gemini native message arrays.</span>
+            <b><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg>Native history threading</b>
+            <span>The same remembered conversation, rehydrated by the real adapters into OpenAI / Anthropic / Gemini native message arrays (ADR 0014).</span>
           </button>
           <button class="scen" onclick="runScenario('orchestration')" disabled>
-            <b><span class="ico">🤝</span> Agent team (new in 1.6)</b>
-            <span>A router picks one specialist per prompt — the math member runs its tool loop, the greeter member remembers, the trace shows who answered.</span>
+            <b><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>Agent team</b>
+            <span>A router picks one specialist per prompt — the math member runs its tool loop, the greeter member remembers, the trace shows who answered (ADR 0015).</span>
           </button>
           <button class="scen" onclick="runScenario('stream')" disabled>
-            <b><span class="ico">🌊</span> Streaming</b>
+            <b><svg class="ico" aria-hidden="true"><use href="#i-wave"/></svg>Streaming</b>
             <span>Text fragments arrive one by one through <code>on_delta</code> and assemble into the final answer.</span>
           </button>
           <div class="user-row">
@@ -278,14 +445,14 @@
     <h2>Small core, honest features</h2>
     <p class="sub">Everything below is contract-tested; the public surface is pinned by CI (ADR 0010).</p>
     <div class="grid">
-      <div class="card"><div class="ico">📦</div><h3>Zero runtime dependencies</h3><p>The whole core is the Python standard library. <code>pip install nexusagent-runtime</code> pulls nothing else.</p></div>
-      <div class="card"><div class="ico">🔁</div><h3>Bounded autonomous tool loop</h3><p>Providers request tools; the agent executes and re-invokes them, bounded by <code>max_iterations</code>.</p></div>
-      <div class="card"><div class="ico">🧠</div><h3>Conversation memory</h3><p>Opt-in <code>Memory</code>: in-process FIFO or persisted <code>SQLiteMemory</code> — remembered turns compose into each prompt.</p></div>
-      <div class="card"><div class="ico">🌊</div><h3>Streaming</h3><p>SSE text deltas from OpenAI, Anthropic and Gemini adapters, sync and async, through <code>on_delta</code>.</p></div>
-      <div class="card"><div class="ico">⚡</div><h3>Async mirror</h3><p><code>AsyncAgent</code>/<code>AsyncRuntime</code> mirror every sync contract; sync providers keep working via a thread bridge.</p></div>
-      <div class="card"><div class="ico">🛡</div><h3>Automatic retries</h3><p>Transient HTTP failures retried with exponential backoff, full jitter and <code>Retry-After</code> support.</p></div>
-      <div class="card"><div class="ico">🔒</div><h3>Stable public API</h3><p>SemVer over the full root surface; a CI-pinned test fails on any accidental removal, rename or silent addition.</p></div>
-      <div class="card"><div class="ico">✅</div><h3>Typed &amp; tested</h3><p><code>py.typed</code>, <code>mypy --strict</code> clean, 1,434 offline tests, ~99% coverage with a 95% CI floor.</p></div>
+      <div class="card"><div class="ico"><svg class="ico ico-svg" aria-hidden="true"><use href="#i-package"/></svg></div><h3>Zero runtime dependencies</h3><p>The whole core is the Python standard library. <code>pip install nexusagent-runtime</code> pulls nothing else.</p></div>
+      <div class="card"><div class="ico"><svg class="ico ico-svg" aria-hidden="true"><use href="#i-loop"/></svg></div><h3>Bounded autonomous tool loop</h3><p>Providers request tools; the agent executes and re-invokes them, bounded by <code>max_iterations</code>.</p></div>
+      <div class="card"><div class="ico"><svg class="ico ico-svg" aria-hidden="true"><use href="#i-chip"/></svg></div><h3>Conversation memory</h3><p>Opt-in <code>Memory</code>: in-process FIFO or persisted <code>SQLiteMemory</code> — remembered turns compose into each prompt.</p></div>
+      <div class="card"><div class="ico"><svg class="ico ico-svg" aria-hidden="true"><use href="#i-wave"/></svg></div><h3>Streaming</h3><p>SSE text deltas from OpenAI, Anthropic and Gemini adapters, sync and async, through <code>on_delta</code>.</p></div>
+      <div class="card"><div class="ico"><svg class="ico ico-svg" aria-hidden="true"><use href="#i-zap"/></svg></div><h3>Async mirror</h3><p><code>AsyncAgent</code>/<code>AsyncRuntime</code> mirror every sync contract; sync providers keep working via a thread bridge.</p></div>
+      <div class="card"><div class="ico"><svg class="ico ico-svg" aria-hidden="true"><use href="#i-shield"/></svg></div><h3>Automatic retries</h3><p>Transient HTTP failures retried with exponential backoff, full jitter and <code>Retry-After</code> support.</p></div>
+      <div class="card"><div class="ico"><svg class="ico ico-svg" aria-hidden="true"><use href="#i-lock"/></svg></div><h3>Stable public API</h3><p>SemVer over the full root surface; a CI-pinned test fails on any accidental removal, rename or silent addition.</p></div>
+      <div class="card"><div class="ico"><svg class="ico ico-svg" aria-hidden="true"><use href="#i-check"/></svg></div><h3>Typed &amp; tested</h3><p><code>py.typed</code>, <code>mypy --strict</code> clean, 1,434 offline tests, ~99% coverage with a 95% CI floor.</p></div>
     </div>
   </div>
 </section>
@@ -349,13 +516,58 @@ runtime = <span class="fn">create_runtime</span>(memory=memory)
     </div>
   </div>
 </section>
+</main>
 
 <footer>
-  <div class="wrap">
-    <div>⬡ <b>NexusAgent</b> — MIT license · built by <a href="https://github.com/Abolfazlrwm">Abolfazl Ranjbaran</a></div>
-    <div><a href="https://github.com/Abolfazlrwm/nexusagent">GitHub</a> · <a href="https://pypi.org/project/nexusagent-runtime/">PyPI</a> · <a href="./api/">API reference</a> · <a href="https://github.com/Abolfazlrwm/nexusagent/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/Abolfazlrwm/nexusagent/blob/main/PROJECT_STATUS.md">Status</a> · Mirrors: <a href="https://huggingface.co/spaces/Abol0pati/nexusagent-demo">Hugging&nbsp;Face</a> · <a href="https://nexusagent-demo.vercel.app">Vercel</a></div>
+  <div class="wrap foot-in">
+    <div class="foot-brand"><svg class="ico" aria-hidden="true"><use href="#i-hex"/></svg><span><b>NexusAgent</b> — MIT license · built by <a href="https://github.com/Abolfazlrwm">Abolfazl Ranjbaran</a></span></div>
+    <div class="foot-links"><a href="https://github.com/Abolfazlrwm/nexusagent">GitHub</a> · <a href="https://pypi.org/project/nexusagent-runtime/">PyPI</a> · <a href="./api/">API reference</a> · <a href="https://github.com/Abolfazlrwm/nexusagent/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/Abolfazlrwm/nexusagent/blob/main/PROJECT_STATUS.md">Status</a> · Mirrors: <a href="https://huggingface.co/spaces/Abol0pati/nexusagent-demo">Hugging&nbsp;Face</a> · <a href="https://nexusagent-demo.vercel.app">Vercel</a></div>
   </div>
 </footer>
+
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <symbol id="i-hex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2l8.5 5v10L12 22 3.5 17V7z"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path d="M8 5.5v13l11-6.5z"/>
+    </symbol>
+    <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.72-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.59.23 2.76.11 3.05.73.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.35.77 1.05.77 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.67.8.56C20.22 21.39 23.5 17.08 23.5 12 23.5 5.65 18.35.5 12 .5z"/>
+    </symbol>
+    <symbol id="i-package" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 8.3L12 13l8.7-4.7"/><path d="M12 13v9"/>
+    </symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+    </symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 2.5v3M14 2.5v3M10 18.5v3M14 18.5v3M2.5 10h3M2.5 14h3M18.5 10h3M18.5 14h3"/>
+    </symbol>
+    <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.4 12a8.6 8.6 0 1 0 2.5-6.1L3.4 8.4"/><path d="M3.4 3.4v5h5"/><path d="M12 7.5V12l3.5 2"/>
+    </symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+    </symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 10c2-2.7 4-2.7 6 0s4 2.7 6 0 4-2.7 6 0"/><path d="M2 15c2-2.7 4-2.7 6 0s4 2.7 6 0 4-2.7 6 0"/>
+    </symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 22s8-3.5 8-10V5.5L12 2.5 4 5.5V12c0 6.5 8 10 8 10z"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-6"/>
+    </symbol>
+  </defs>
+</svg>
 
 <!-- The exact demo code, executed by Pyodide after the wheel is installed. -->
 <script type="text/python" id="demo-py">
