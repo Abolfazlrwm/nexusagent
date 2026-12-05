@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Keep OpenAI, Anthropic and Gemini API-key headers out of urllib's redirected request headers so credentials are not forwarded to a redirect target; add a regression test for the shared HTTP transport.
+
 ## [1.11.0] - 2026-12-05
 
 ### Added
