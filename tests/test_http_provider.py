@@ -40,10 +40,10 @@ def test_http_provider_is_a_provider():
 
 def test_credential_headers_are_not_forwarded_on_redirect():
     headers = {
-        "Content-Type": "application/json",
+        "Content-type": "application/json",
         "Authorization": "Bearer openai-secret",
-        "x-api-key": "anthropic-secret",
-        "x-goog-api-key": "gemini-secret",
+        "X-api-key": "anthropic-secret",
+        "X-goog-api-key": "gemini-secret",
     }
     request = _json_request(
         "https://provider.example/generate",
@@ -66,8 +66,8 @@ def test_credential_headers_are_not_forwarded_on_redirect():
     )
     assert redirected is not None
     assert redirected.get_header("Authorization") is None
-    assert redirected.get_header("x-api-key") is None
-    assert redirected.get_header("x-goog-api-key") is None
+    assert redirected.get_header("X-api-key") is None
+    assert redirected.get_header("X-goog-api-key") is None
 
 
 @patch("nexusagent.http_provider.urllib.request.urlopen")
