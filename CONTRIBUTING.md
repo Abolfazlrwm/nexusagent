@@ -67,6 +67,39 @@ packaging/publishing policy) get a short ADR under `docs/adr/` following the
 existing numbering. If your PR changes something a newcomer would later ask
 "why is it this way?", it probably deserves one.
 
+## Releases & versioning
+
+Releases follow [SemVer](https://semver.org/): **MAJOR** for breaking
+public-API changes, **MINOR** for features, **PATCH** for fixes and
+packaging/metadata work. The train is mostly mechanical — `publish.yml` does
+the publishing, you do the numbering:
+
+1. **Land the content** on `main` (CI green, notes accumulated under the
+   changelog's `[Unreleased]` heading).
+2. **Prepare the release commit**: bump `__version__` in
+   `src/nexusagent/__init__.py` (the single source of truth —
+   `pyproject.toml` reads it, never duplicate), move the `[Unreleased]` notes
+   into a dated `## [X.Y.Z]` section, add the compare link at the bottom of
+   the changelog, and commit as
+   `chore(release): bump version to X.Y.Z`.
+3. **Tag and push**: `git tag vX.Y.Z && git push origin main vX.Y.Z`. The
+   tag push triggers `Publish to PyPI`, which builds sdist + wheel, runs
+   `twine check`, and uploads via Trusted Publishing (OIDC — no tokens live
+   in the repo). The GitHub release is then created from the same changelog
+   notes.
+4. **Bump the demo mirrors in the same train.** The in-browser demo pins the
+   exact version (`micropip.install("nexusagent-runtime==X.Y.Z")`) in both
+   the `gh-pages` branch (GitHub Pages) and the Vercel deployment. A wheel
+   that PyPI serves but the demo cannot load yet reads as a broken release
+   to anyone clicking the badge — so the pin bump is part of the release,
+   not an afterthought.
+5. **Verify**: `pip index versions nexusagent-runtime` (or the PyPI project
+   page) shows the new version, and the demos report the new version in
+   their boot status line.
+
+Policy background: ADR 0003 (packaging & publishing), ADR 0010 (1.0 API
+stability and the versioning policy).
+
 ## Reporting bugs
 
 Use the bug report issue template and include reproduction steps, the
