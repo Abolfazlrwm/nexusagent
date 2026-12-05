@@ -9,11 +9,11 @@ tool loop, same error semantics — you just `await`.
 ```python
 import asyncio
 
-from nexusagent import create_async_runtime
+from nexusagent import create_async_application_runtime
 
 
 async def main() -> None:
-    runtime = create_async_runtime()  # offline `fake` provider by default
+    runtime = create_async_application_runtime()  # offline `fake` provider + built-in tools
     result = await runtime.run("Hello NexusAgent")
     print(result.output)  # fake response: Hello NexusAgent
 
@@ -23,8 +23,12 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-`create_async_runtime()` takes the same `NEXUS_*` settings as the sync
-runtime — including `NEXUS_PROVIDER=openai`. Any sync provider the factory
+The async factories mirror the sync ones (ADR 0019):
+`create_async_application_runtime()` wires the three built-in tools through
+`AsyncToolExecutor` — the async twin of `create_application_runtime()` —
+while bare `create_async_runtime()` stays available for explicit
+composition, exactly like `create_runtime()`. Both take the same `NEXUS_*`
+settings — including `NEXUS_PROVIDER=openai`. Any sync provider the factory
 returns is bridged automatically.
 
 ## 2. How sync providers work under the loop
@@ -33,6 +37,7 @@ returns is bridged automatically.
 in worker threads (`asyncio.to_thread`), so the event loop never stalls:
 
 ```python
+# illustrative: assumes an async context — `await` is not valid at module top level
 from nexusagent import AsyncAgent
 from nexusagent.async_provider import SyncProviderAdapter
 from nexusagent.providers import FakeProvider
@@ -83,6 +88,7 @@ Rules:
 Multiple runs interleave in one event loop:
 
 ```python
+# illustrative: continues the example above — assumes two agents and an async context
 import asyncio
 
 results = await asyncio.gather(agent_a.run("first"), agent_b.run("second"))

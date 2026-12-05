@@ -61,6 +61,7 @@ EXPECTED_PUBLIC_API = (
     "Settings",
     # Runtime factories
     "create_application_runtime",
+    "create_async_application_runtime",
     "create_async_runtime",
     "create_provider",
     "create_provider_router",

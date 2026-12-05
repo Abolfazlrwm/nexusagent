@@ -14,7 +14,7 @@ The import name is ``nexusagent`` (the distribution is
 """
 
 from nexusagent.agent import Agent, AgentResult
-from nexusagent.application import create_application_runtime
+from nexusagent.application import create_application_runtime, create_async_application_runtime
 from nexusagent.async_agent import AsyncAgent
 from nexusagent.async_provider import SyncProviderAdapter
 from nexusagent.async_runtime import AsyncRuntime, create_async_runtime
@@ -46,7 +46,7 @@ from nexusagent.tool import AsyncTool, Tool
 from nexusagent.tool_executor import ToolExecutionError, ToolExecutor
 from nexusagent.tool_registry import ToolRegistry
 
-__version__ = "1.10.0"
+__version__ = "1.11.0"
 
 # Grouped by layer; not alphabetized so related names stay together.
 __all__ = [  # noqa: RUF022
@@ -96,6 +96,7 @@ __all__ = [  # noqa: RUF022
     "Settings",
     # Runtime factories
     "create_application_runtime",
+    "create_async_application_runtime",
     "create_async_runtime",
     "create_provider",
     "create_provider_router",

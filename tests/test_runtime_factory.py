@@ -191,3 +191,111 @@ def test_create_tool_runtime_propagates_settings():
 
     assert result.success is True
     assert result.output == "fake response: hello"
+
+
+# --- create_async_application_runtime (ADR 0019): the async twin -------------
+
+
+def test_create_async_application_runtime_returns_an_async_runtime():
+    from nexusagent.application import create_async_application_runtime
+    from nexusagent.async_runtime import AsyncRuntime
+
+    runtime = create_async_application_runtime()
+
+    assert isinstance(runtime, AsyncRuntime)
+
+
+def test_create_async_application_runtime_configures_expected_tool_names():
+    from nexusagent.application import create_async_application_runtime
+
+    runtime = create_async_application_runtime()
+
+    assert [tool.name for tool in runtime.list_tools()] == ["echo", "uppercase", "calculator"]
+
+
+def test_create_async_application_runtime_wires_an_async_tool_executor():
+    from nexusagent.application import create_async_application_runtime
+    from nexusagent.async_tool_executor import AsyncToolExecutor
+
+    runtime = create_async_application_runtime()
+
+    assert isinstance(runtime.tool_executor, AsyncToolExecutor)
+    assert runtime.tool_executor is runtime.agent.tool_executor
+
+
+def test_create_async_application_runtime_agent_and_runtime_share_same_tool_registry():
+    from nexusagent.application import create_async_application_runtime
+
+    runtime = create_async_application_runtime()
+
+    assert runtime.tool_registry is runtime.agent.tool_registry
+
+
+def test_create_async_application_runtime_can_execute_calculator():
+    import asyncio
+
+    from nexusagent.application import create_async_application_runtime
+
+    runtime = create_async_application_runtime()
+
+    assert asyncio.run(runtime.execute_tool("calculator", "2 + 3")) == "5"
+
+
+def test_create_async_application_runtime_can_execute_echo():
+    import asyncio
+
+    from nexusagent.application import create_async_application_runtime
+
+    runtime = create_async_application_runtime()
+
+    assert asyncio.run(runtime.execute_tool("echo", "hello world")) == "hello world"
+
+
+def test_create_async_application_runtime_can_run_offline():
+    import asyncio
+
+    from nexusagent.application import create_async_application_runtime
+
+    runtime = create_async_application_runtime()
+
+    result = asyncio.run(runtime.run("hello"))
+
+    assert result.success is True
+    assert result.output == "fake response: hello"
+
+
+def test_create_async_application_runtime_two_calls_do_not_share_tool_registry():
+    from nexusagent.application import create_async_application_runtime
+
+    runtime1 = create_async_application_runtime()
+    runtime2 = create_async_application_runtime()
+
+    assert runtime1.tool_registry is not runtime2.tool_registry
+
+
+def test_create_async_application_runtime_does_not_execute_any_tool(monkeypatch):
+    from nexusagent.calculator_tool import CalculatorTool
+    from nexusagent.echo_tool import EchoTool
+    from nexusagent.uppercase_tool import UppercaseTool
+
+    def fail_if_called(self, input_data):
+        raise AssertionError("create_async_application_runtime() must not execute any tool")
+
+    monkeypatch.setattr(EchoTool, "execute", fail_if_called)
+    monkeypatch.setattr(UppercaseTool, "execute", fail_if_called)
+    monkeypatch.setattr(CalculatorTool, "execute", fail_if_called)
+
+    from nexusagent.application import create_async_application_runtime
+
+    create_async_application_runtime()
+
+
+def test_create_async_application_runtime_does_not_perform_network_access(monkeypatch):
+    from nexusagent.application import create_async_application_runtime
+
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("create_async_application_runtime() must not perform network access")
+
+    monkeypatch.setattr("socket.socket.connect", fail_if_called)
+
+    create_async_application_runtime()

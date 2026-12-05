@@ -85,7 +85,7 @@ flowchart TB
 | `memory.py` | Conversation memory (ADR 0012): `ConversationTurn`, the `Memory` storage ABC, `compose_prompt()`; built-ins `InMemoryMemory` (bounded process-local FIFO) and `SQLiteMemory` (persistent local SQLite file, ADR 0013) |
 | `config.py` | `Settings` from `NEXUS_*` env vars; local validation, no network |
 | `factory.py` | `create_provider(name, config)` |
-| `tool_factory.py` / `runtime_factory.py` / `application.py` | Composition: built-in tools → `Runtime` → `create_application_runtime()` |
+| `tool_factory.py` / `runtime_factory.py` / `application.py` | Composition: built-in tools → `Runtime` / `AsyncRuntime` → `create_application_runtime()` / `create_async_application_runtime()` (ADR 0019) |
 | `main.py` / `__main__.py` | CLI (`nexusagent ...`, `python -m nexusagent ...`) |
 | `logging.py` | `nexusagent`-namespaced logging helpers |
 

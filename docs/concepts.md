@@ -8,6 +8,7 @@ A `Provider` is the model backend: it receives the conversation state and
 produces either text or a tool request.
 
 ```python
+# illustrative: the Provider ABC shape — see the source for the full contract
 class Provider(ABC):
     @abstractmethod
     def generate(self, prompt: str) -> str: ...
@@ -39,6 +40,7 @@ class Provider(ABC):
 A `Tool` is a small, named capability the agent can execute:
 
 ```python
+# illustrative: the Tool ABC shape
 class Tool(ABC):
     def __init__(self, name: str, description: str) -> None: ...
     @abstractmethod
@@ -87,6 +89,9 @@ The `Runtime` is the facade most code should hold: `run()`, `execute_tool()`,
 
 - `create_application_runtime(settings=None)` — full setup with the three
   built-in tools; the recommended entry point.
+- `create_async_application_runtime(settings=None)` — the async twin: the
+  same built-in tools through `AsyncToolExecutor`, under the event loop
+  (ADR 0019).
 - `create_runtime(settings, tool_registry=None, tool_executor=None,
   memory=None)` — lower-level; tools are attached only if you pass a
   registry/executor; pass `memory=` to enable conversation memory.
@@ -127,9 +132,10 @@ provider, sync and async alike.
 The async layer (ADR 0006) mirrors every sync contract — nothing is
 re-invented, everything is awaited:
 
-- `AsyncAgent` / `AsyncRuntime` / `create_async_runtime()`: the same bounded
-  tool loop with the same `AgentResult` and error semantics, run from a
-  live event loop.
+- `AsyncAgent` / `AsyncRuntime` / `create_async_application_runtime()`:
+  the same bounded tool loop with the same `AgentResult` and error
+  semantics, run from a live event loop — with the three built-in tools
+  wired, like the sync quickstart (ADR 0019).
 - `SyncProviderAdapter`: wraps any sync provider (including `openai`,
   `anthropic`, `gemini` and `http`) so it drives `AsyncAgent`; blocking calls
   run in worker threads via `asyncio.to_thread`, so the loop never stalls.
@@ -169,7 +175,8 @@ they surface as `ProviderRequestError` (ADR 0011).
 Since 1.0 the stable public API is exactly what the package root exports:
 `nexusagent.__all__` — the Agent/Runtime layers, the factories
 (`create_runtime`, `create_async_runtime`, `create_application_runtime`,
-`create_provider`), `Settings`, the full Provider contract and its typed
+`create_async_application_runtime`, `create_provider`), `Settings`, the full
+Provider contract and its typed
 errors, the Tool layer (`Tool`, `AsyncTool`, `ToolRegistry`,
 `ToolExecutor`, `AsyncToolExecutor`), the offline testing providers
 (`FakeProvider`, `ScriptedProvider`), `SyncProviderAdapter` and the
