@@ -35,6 +35,8 @@ give it. When integrating it, keep the following in mind:
   `repr()`s mask it.
 - The built-in `http` provider performs network requests only when it
   actually runs. Treat the configured endpoint as trusted input, and use
-  HTTPS endpoints in production.
+  HTTPS endpoints in production. API-key headers are not forwarded by the
+  shared transport when urllib follows a redirect; configure the final
+  canonical endpoint directly rather than relying on credentialed redirects.
 - Tools run arbitrary Python code by definition. Only register tools from
   code you trust.
