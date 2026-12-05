@@ -4,7 +4,15 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      # SHA-pinned action bumps arrive as one reviewable PR.
+      actions:
+        patterns: ["*"]
   - package-ecosystem: pip
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      # Dev-only dependency bumps land as one PR instead of six.
+      dev-dependencies:
+        patterns: ["*"]
