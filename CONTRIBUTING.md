@@ -37,7 +37,7 @@ pytest -q                     # tests with a coverage report
 ```
 
 The test suite enforces a **coverage floor of 95%** (configured in
-`pyproject.toml`). All of this also runs in CI on Python 3.10–3.13, plus a
+`pyproject.toml`). All of this also runs in CI on Python 3.10–3.14, plus a
 wheel build with a clean-venv smoke test.
 
 Optional: install the [pre-commit](https://pre-commit.com/) hooks to run the

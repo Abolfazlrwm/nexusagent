@@ -100,7 +100,7 @@ nexusagent chat   # chat with the runtime in your terminal (offline, no API keys
 > unrelated placeholder package (`nexus-agent`), see
 > [ADR 0004](docs/adr/0004-pypi-distribution-name.md).
 
-Requires Python 3.10–3.13. From source:
+Requires Python 3.10–3.14. From source:
 
 ```bash
 git clone https://github.com/Abolfazlrwm/nexusagent
