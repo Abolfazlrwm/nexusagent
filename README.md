@@ -144,10 +144,16 @@ behind it (ADR 0018):
 nexusagent chat                    # the offline demo brain (no API keys, no network)
 nexusagent chat --no-stream        # whole answers instead of streamed ones
 nexusagent chat --provider openai  # a real provider from the NEXUS_* environment
+nexusagent chat --memory chat.db   # keep the conversation across runs (SQLite file)
 ```
 
-Inside the chat: `/help`, `/reset` (clear the conversation memory),
-`/tools` (list the registered tools), `/exit`. The offline brain does
+Inside the chat: `/help`, `/history` (show the remembered conversation),
+`/reset` (clear the conversation memory), `/tools` (list the registered
+tools), `/exit`. A mistyped `/command` is reported instead of being sent
+to the model, and `Ctrl+C` while an answer is running cancels just that
+answer (nothing is remembered for it) — at the prompt it quits. With
+`--memory FILE` the last 16 turns are stored in a local SQLite file
+(ADR 0013) and the next `nexusagent chat --memory FILE` resumes them. The offline brain does
 math through the calculator tool, remembers your name across turns,
 answers a small chess/color/science fact sheet, and suggests the
 closest topic when it misses (ADR 0016/0017).
