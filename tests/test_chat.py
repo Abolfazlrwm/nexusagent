@@ -268,7 +268,10 @@ def run_cli_chat(stdin_text: str, *args: str) -> subprocess.CompletedProcess:
         capture_output=True,
         text=True,
         check=False,
-        env=os.environ.copy(),
+        env={
+            **{key: value for key, value in os.environ.items() if not key.startswith("NEXUS_")},
+            "NEXUS_RETRIES": "0",
+        },
     )
 
 

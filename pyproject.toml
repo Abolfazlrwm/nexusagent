@@ -73,6 +73,7 @@ version = { attr = "nexusagent.__version__" }
 testpaths = ["tests"]
 addopts = "--cov=nexusagent --cov-report=term-missing"
 asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.coverage.report]
 # Actual coverage sits above 98%; the floor keeps honest code at 97 so a
