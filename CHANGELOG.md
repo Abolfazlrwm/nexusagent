@@ -7,9 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-06
+
+### Added
+
+- **Persistent chat sessions** — `nexusagent chat --memory FILE` keeps the
+  bounded (16-turn) conversation in a local SQLite file (ADR 0013) and
+  resumes it on the next run. The banner reports resumed turns, the CLI
+  closes the database on exit, and an unreadable file is a clean error.
+- **`/history`** in the chat REPL prints the remembered conversation.
+- **Parentheses in the calculator** — `(2 + 3) * 4`, nested groups and
+  signed groups such as `-(2 + 3)` are evaluated by the same safe
+  hand-written parser (still no `eval`).
+- **`Retry-After` HTTP-dates** (RFC 9110) are honored by the retry
+  transport, bounded by the existing 8-second cap (ADR 0011 amended).
+
+### Fixed
+
+- **Wrong answers for grouped arithmetic in the demo brain** — `what is
+  (2+3)*4` was answered as `2+3 equals 5` and `2*(3+4)` as `7`, because
+  the math pattern captured only the first parenthesis-free run. Grouped
+  expressions are now captured whole and stray prose parentheses trimmed.
+- **Calculator crash on crafted input** — thousands of unary signs
+  overflowed the recursive parser with a raw `RecursionError`; signs are
+  now folded iteratively.
+- **`SQLiteMemory` leaked its connection** when the file was not a SQLite
+  database (a `ResourceWarning`, and on Windows a locked file until
+  garbage collection); the connection is now closed before re-raising.
+- **`Ctrl+C` during a chat answer** escaped the REPL with a traceback; it
+  now cancels only that answer (nothing is remembered) and returns to the
+  prompt.
+- **Mistyped chat commands** (`/hepl`) were sent to the model as prompts;
+  they are now reported as unknown commands.
+
 ### Security
 
-- Keep OpenAI, Anthropic and Gemini API-key headers out of urllib's redirected request headers so credentials are not forwarded to a redirect target; add a regression test for the shared HTTP transport.
+- Keep OpenAI, Anthropic and Gemini API-key headers out of urllib's
+  redirected request headers so credentials are not forwarded to a
+  redirect target; add a regression test for the shared HTTP transport.
+- **Calculator input is bounded** — expressions over 10,000 characters or
+  nested deeper than 50 parentheses are rejected with a clear
+  `ValueError` before parsing (model-produced input is untrusted).
+- **Gemini model ids can no longer rewrite the request URL** — the id is
+  part of the URL path, so ids containing `?`, `#`, `%`, whitespace,
+  control characters or `.`/`..` segments now fail configuration
+  validation before any request.
+- **Plaintext credential warning** — sending an API key over `http://` to
+  a non-loopback host logs a one-time warning per host (never containing
+  the key). Plain HTTP stays supported for local servers.
+
+### Changed
+
+- CLI subprocess tests run hermetically: inherited `NEXUS_*` variables are
+  dropped so a developer shell with real credentials can never make the
+  suite call a live API, and retries are disabled in child processes
+  (slowest test 18.9 s → ~4 s on Windows).
+- The test suite closes every `SQLiteMemory` it opens and sets
+  `asyncio_default_fixture_loop_scope`, so it runs without warnings.
 
 ## [1.11.0] - 2026-12-05
 
@@ -804,7 +858,8 @@ The **import name** remains `nexusagent`.
   variables, and the factory layer (`create_runtime`,
   `create_application_runtime`).
 
-[Unreleased]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.4...v1.10.0
 [1.9.4]: https://github.com/Abolfazlrwm/nexusagent/compare/v1.9.3...v1.9.4

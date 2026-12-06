@@ -46,7 +46,7 @@ from nexusagent.tool import AsyncTool, Tool
 from nexusagent.tool_executor import ToolExecutionError, ToolExecutor
 from nexusagent.tool_registry import ToolRegistry
 
-__version__ = "1.11.0"
+__version__ = "1.12.0"
 
 # Grouped by layer; not alphabetized so related names stay together.
 __all__ = [  # noqa: RUF022

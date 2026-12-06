@@ -4,7 +4,7 @@ This file exists so that whoever picks this project back up, even months
 later, can see what works, what doesn't exist yet, and where to resume
 without re-reading the entire history.
 
-## Current state: WORKING and STABLE (1.9)
+## Current state: WORKING and STABLE (1.12)
 
 - **1.0.0 declared API stability** (ADR 0010): the full public surface is
   `nexusagent.__all__` at the package root, governed by SemVer and pinned
@@ -12,7 +12,8 @@ without re-reading the entire history.
   and internal factories stay internal by design. The surface has grown
   only additively since: memory backends (1.2.0/1.3.0, ADR 0012/0013),
   orchestration (1.6.0, ADR 0015) and the demo brain (1.7.0, ADR 0016)
-  brought it from 33 names to the current 41; the releases in between
+  brought it from 33 names to 41, and the async application factory
+  (1.11.0, ADR 0019) to the current 42; the releases in between
   and after (retries, history threading, the knowledge sheet,
   `nexusagent chat`, calculator chains) added behavior without new root
   names.
@@ -26,11 +27,15 @@ without re-reading the entire history.
   sheet with did-you-mean suggestions** (ADR 0017); **1.9.0 added `nexusagent chat`,
   the offline chat REPL** (ADR 0018); **1.9.1 taught the calculator full
   arithmetic chains**; **1.9.2 grew the knowledge sheet from 16 to 25
-  closed facts** (ADR 0017) — all additive, all offline-tested.
-- 1,400+ tests, all passing.
+  closed facts** (ADR 0017); **1.11.0 added the async application
+  factory** (ADR 0019); **1.12.0 added persistent chat sessions
+  (`--memory`), `/history`, calculator parentheses and `Retry-After`
+  HTTP-dates, fixed grouped-math answers and a SQLite connection leak,
+  and hardened the transport** — all additive, all offline-tested.
+- 1,500+ tests, all passing.
 - `ruff check .` and `ruff format --check .` — clean.
 - `mypy --strict` — clean.
-- `pytest` enforces a coverage floor of 95% (currently 98.4% — 1,431 tests).
+- `pytest` enforces a coverage floor of 97% (currently 99.0% — 1,531 tests).
 - `python scripts/check.py` — passes.
 - No known bugs, no known regressions, no unfinished/half-done code.
 
@@ -183,4 +188,5 @@ python examples/tool_loop_demo.py                # watch the tool loop end to en
 python examples/streaming.py                     # watch streamed text arrive
 python examples/orchestration.py                 # watch a team route prompts to specialists
 python examples/demo_provider.py                 # watch the offline demo brain answer
+python -m nexusagent chat --memory chat.db       # chat, resuming the conversation next time
 ```
