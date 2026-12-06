@@ -53,7 +53,11 @@ from nexusagent.provider import (
     ToolSpec,
 )
 
-_MATH = re.compile(r"(-?\d+(?:\.\d+)?(?:\s*[+\-*/]\s*-?\d+(?:\.\d+)?)+)")
+# One arithmetic operand: optional signs and opening parentheses, a number,
+# then optional closing parentheses — so grouped expressions such as
+# ``(2 + 3) * 4`` are captured whole instead of just their first group.
+_OPERAND = r"(?:[-+]?\s*\(\s*)*-?\d+(?:\.\d+)?(?:\s*\))*"
+_MATH = re.compile(rf"({_OPERAND}(?:\s*[+\-*/]\s*{_OPERAND})+)")
 _NAME = re.compile(r"\bmy name is ([A-Za-z]+)\b", re.IGNORECASE)
 _REMEMBERED_NAME = re.compile(r"\buser:.*?\bmy name is ([A-Za-z]+)\b", re.IGNORECASE)
 _WHO = re.compile(r"what(?:'s| is) my name|who am i\b", re.IGNORECASE)
@@ -478,6 +482,23 @@ def _last_line(prompt: str) -> str:
     return stripped.splitlines()[-1].strip()
 
 
+def _balance(expression: str) -> str:
+    """Trim parentheses the surrounding prose left unmatched.
+
+    The math pattern may swallow a ``)`` that closes a parenthetical
+    remark (``(say 2 + 3)``) or an opening ``(`` whose partner sits outside
+    the match. Surplus closers are dropped from the end and surplus
+    openers from the start, so the calculator receives the arithmetic the
+    user actually wrote.
+    """
+    trimmed = expression.strip()
+    while trimmed.count(")") > trimmed.count("(") and trimmed.endswith(")"):
+        trimmed = trimmed[:-1].rstrip()
+    while trimmed.count("(") > trimmed.count(")") and trimmed.startswith("("):
+        trimmed = trimmed[1:].lstrip()
+    return trimmed
+
+
 class DemoProvider(Provider):
     """A deterministic, network-free stand-in brain for demos (ADR 0016).
 
@@ -548,11 +569,11 @@ class DemoProvider(Provider):
 
         match = _MATH.search(text)
         if match and any(t.name == "calculator" for t in tools):
-            expression = text if _MATH.fullmatch(text) else match.group(0)
+            expression = text if _MATH.fullmatch(text) else _balance(match.group(0))
             return ToolCallRequest("calculator", expression)
         if match:
             return TextResponse(
-                f"I can compute {match.group(0)!r} — give me the calculator "
+                f"I can compute {_balance(match.group(0))!r} — give me the calculator "
                 "tool and I'll run it through the real tool loop."
             )
 

@@ -499,3 +499,50 @@ def test_giraffe_miss_suggests_the_topic(provider: DemoProvider):
     assert isinstance(response, TextResponse)
     assert "did you mean" in response.text.lower()
     assert "tallest animal" in response.text.lower()
+
+
+# -- grouped arithmetic (regression: parentheses were silently dropped) --
+
+
+@pytest.mark.parametrize(
+    ("prompt", "expression"),
+    [
+        ("what is (2+3)*4", "(2+3)*4"),
+        ("what is 2*(3+4)?", "2*(3+4)"),
+        ("what's 2 * (3 + (4 - 1))?", "2 * (3 + (4 - 1))"),
+        ("compute -(2+3)*2 please", "-(2+3)*2"),
+        ("(say 2 + 3) please", "2 + 3"),
+    ],
+)
+def test_grouped_math_requests_the_whole_expression(
+    provider: DemoProvider, prompt: str, expression: str
+):
+    response = provider.generate_response(prompt, tools=(ToolSpec("calculator", "math"),))
+
+    assert response == ToolCallRequest("calculator", expression)
+
+
+@pytest.mark.parametrize(
+    ("prompt", "answer"),
+    [
+        ("what is (2+3)*4", "(2+3)*4 equals 20."),
+        ("what is 2*(3+4)", "2*(3+4) equals 14."),
+        ("((1+2)*(3+4))/7", "((1+2)*(3+4))/7 equals 3."),
+    ],
+)
+def test_grouped_math_is_answered_correctly_through_the_tool_loop(prompt: str, answer: str):
+    agent = Agent(
+        DemoProvider(), tool_registry=create_tool_registry(), tool_executor=ToolExecutor()
+    )
+
+    result = agent.run(prompt)
+
+    assert result.success
+    assert result.output == answer
+
+
+def test_grouped_math_without_calculator_quotes_the_balanced_expression(provider: DemoProvider):
+    response = provider.generate_response("(say 2 + 3) please")
+
+    assert isinstance(response, TextResponse)
+    assert "'2 + 3'" in response.text
