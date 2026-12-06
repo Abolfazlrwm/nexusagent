@@ -26,6 +26,7 @@ next to ``post_json()``.
 from __future__ import annotations
 
 import http.client
+import ipaddress
 import json
 import math
 import random
@@ -35,7 +36,9 @@ import urllib.request
 from collections.abc import Iterator, Sequence
 from email.utils import parsedate_to_datetime
 from typing import Any
+from urllib.parse import urlsplit
 
+from nexusagent.logging import get_logger
 from nexusagent.provider import (
     Provider,
     ProviderConfig,
@@ -59,12 +62,50 @@ _SSE_ACCEPT_VALUE = "text/event-stream"
 # provider endpoint directly if it normally responds with a redirect.
 _SENSITIVE_HEADERS = {"authorization", "x-api-key", "x-goog-api-key"}
 
+_logger = get_logger("nexusagent.http")
+
+# Hosts already warned about plaintext credentials, so a long-running
+# process logs the warning once per host instead of once per request.
+_plaintext_credential_warnings: set[str] = set()
+
+
+def _is_loopback_host(host: str) -> bool:
+    if host == "localhost" or host.endswith(".localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _warn_if_plaintext_credentials(endpoint: str, headers: dict[str, str]) -> None:
+    """Warn once per host when an API key would cross the network unencrypted.
+
+    Plain ``http://`` stays supported — local servers such as Ollama or
+    LM Studio are the common case and usually need no key — so this is a
+    warning, not an error. Loopback hosts never leave the machine and are
+    exempt. The warning names the host only, never the credential.
+    """
+    if not any(name.lower() in _SENSITIVE_HEADERS for name in headers):
+        return
+    parts = urlsplit(endpoint)
+    host = (parts.hostname or "").lower()
+    if parts.scheme != "http" or _is_loopback_host(host) or host in _plaintext_credential_warnings:
+        return
+    _plaintext_credential_warnings.add(host)
+    _logger.warning(
+        "sending an API key over unencrypted http:// to %r; use https:// unless the "
+        "network path is trusted",
+        host,
+    )
+
 
 def _json_request(
     endpoint: str,
     body: dict[str, object],
     headers: dict[str, str],
 ) -> urllib.request.Request:
+    _warn_if_plaintext_credentials(endpoint, headers)
     request = urllib.request.Request(
         endpoint,
         data=json.dumps(body).encode("utf-8"),
