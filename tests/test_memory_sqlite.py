@@ -323,3 +323,27 @@ def test_runtime_factory_accepts_sqlite_memory(
     assert runtime.run("hello").success
     assert runtime.memory is not None and len(runtime.memory) == 2
     memory.close()
+
+
+# -- failure hygiene -----------------------------------------------------
+
+
+def test_a_non_database_file_raises_and_does_not_leak_the_connection(tmp_path: Path):
+    # Regression: the connection stayed open when schema creation failed,
+    # emitting ResourceWarning and (on Windows) keeping the file locked.
+    import gc
+    import warnings
+
+    bogus = tmp_path / "not-a-database.db"
+    bogus.write_bytes(b"this is not a sqlite database" * 64)
+    gc.collect()  # flush garbage from earlier tests so only this call is measured
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        with pytest.raises(sqlite3.DatabaseError):
+            SQLiteMemory(bogus)
+        gc.collect()
+
+    assert not [w for w in caught if issubclass(w.category, ResourceWarning)]
+    bogus.unlink()  # would fail on Windows while a handle is still open
+    assert not bogus.exists()
