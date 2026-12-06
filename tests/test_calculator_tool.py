@@ -1,6 +1,10 @@
 import pytest
 
-from nexusagent.calculator_tool import CalculatorTool
+from nexusagent.calculator_tool import (
+    MAX_EXPRESSION_LENGTH,
+    MAX_NESTING_DEPTH,
+    CalculatorTool,
+)
 from nexusagent.tool import Tool
 from nexusagent.tool_executor import ToolExecutionError, ToolExecutor
 
@@ -181,8 +185,9 @@ def test_division_by_zero_fails_cleanly():
         "exec('1+1')",
         "os.system('ls')",
         "2 ** 10",
-        "(2 + 3)",
         "2 ~ 3",
+        "abs(2) + 3",
+        "(2 + 3) ** 2",
     ],
 )
 def test_dangerous_expressions_are_rejected_not_evaluated(expression):
@@ -279,3 +284,87 @@ def test_calculator_tool_valid_expression_via_tool_executor():
     result = executor.execute(tool, "2 + 3")
 
     assert result == "5"
+
+
+# --- Parentheses (grouping) ---
+
+
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        ("(2 + 3)", "5"),
+        ("(2 + 3) * 4", "20"),
+        ("2 * (3 + 4)", "14"),
+        ("((1 + 2) * (3 + 4)) / 7", "3"),
+        ("2 * (3 + (4 - 1))", "12"),
+        ("-(2 + 3) * 2", "-10"),
+        ("-(-(-2)) * 1", "-2"),
+        ("10 / (4 - 2)", "5"),
+        ("( 1.5 + 0.5 ) * 2", "4"),
+    ],
+)
+def test_parentheses_group_sub_expressions(expression, expected):
+    assert CalculatorTool().execute(expression) == expected
+
+
+@pytest.mark.parametrize("expression", ["(1 + 2", "1 + 2)", ")1 + 2(", "()", "2 * ()", "(2)(3)"])
+def test_unbalanced_or_empty_parentheses_are_rejected(expression):
+    with pytest.raises(ValueError, match="Invalid expression"):
+        CalculatorTool().execute(expression)
+
+
+def test_division_by_zero_inside_parentheses_fails_cleanly():
+    with pytest.raises(ZeroDivisionError):
+        CalculatorTool().execute("1 / (2 - 2)")
+
+
+# --- Resource bounds (untrusted, model-produced input) ---
+
+
+def test_nesting_up_to_the_limit_is_accepted():
+    expression = "(" * MAX_NESTING_DEPTH + "1 + 1" + ")" * MAX_NESTING_DEPTH
+
+    assert CalculatorTool().execute(expression) == "2"
+
+
+def test_nesting_beyond_the_limit_is_rejected_before_parsing():
+    depth = MAX_NESTING_DEPTH + 1
+    expression = "(" * depth + "1 + 1" + ")" * depth
+
+    with pytest.raises(ValueError, match="nested too deeply"):
+        CalculatorTool().execute(expression)
+
+
+def test_deep_nesting_attack_never_raises_recursion_error():
+    expression = "(" * 5000 + "1 + 1" + ")" * 5000
+
+    with pytest.raises(ValueError):
+        CalculatorTool().execute(expression)
+
+
+def test_long_runs_of_unary_signs_are_folded_without_recursion():
+    # Regression: the recursive unary parser raised RecursionError here.
+    assert CalculatorTool().execute("-" * 5000 + "1 + 1") == "2"
+    assert CalculatorTool().execute("-" * 5001 + "1 + 1") == "0"
+
+
+def test_expression_at_the_length_limit_is_accepted():
+    pairs = (MAX_EXPRESSION_LENGTH - 1) // 2
+    expression = "1" + "+1" * pairs
+    assert len(expression) == MAX_EXPRESSION_LENGTH - (MAX_EXPRESSION_LENGTH - 1) % 2
+
+    assert CalculatorTool().execute(expression) == str(pairs + 1)
+
+
+def test_expression_beyond_the_length_limit_is_rejected():
+    expression = "1" + " + 1" * MAX_EXPRESSION_LENGTH
+
+    with pytest.raises(ValueError, match="too long"):
+        CalculatorTool().execute(expression)
+
+
+def test_bound_violations_surface_as_tool_execution_errors_through_the_executor():
+    expression = "(" * (MAX_NESTING_DEPTH + 1) + "1+1" + ")" * (MAX_NESTING_DEPTH + 1)
+
+    with pytest.raises(ToolExecutionError, match="ValueError: Expression is nested too deeply"):
+        ToolExecutor().execute(CalculatorTool(), expression)

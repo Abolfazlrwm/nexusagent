@@ -59,7 +59,9 @@ never retry once the server has started answering.**
   lockstep. An integer `Retry-After` hint wins when the server sends
   one, capped by the same 8-second maximum so the worst case stays
   predictable; the HTTP-date form is out of scope and falls back to the
-  exponential curve.
+  exponential curve. *(Amended in 1.12.0: the RFC 9110 HTTP-date form is
+  now honored too — converted to the time remaining, bounded by the same
+  cap; past, zero or unparseable values still fall back to the curve.)*
 - **Configuration.** `ProviderConfig` grows `retries: int = 2` (a frozen
   dataclass, additive per ADR 0010 — existing constructor calls keep
   working) and `Settings` grows `retries` with the `NEXUS_RETRIES`

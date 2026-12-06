@@ -44,6 +44,18 @@ Add a `chat` subcommand to the existing `nexusagent` console script:
 - **No public-surface change.** The root stays at 41 names (ADR 0010);
   `nexusagent.chat` is a module of the CLI layer, not a new public export.
 
+### Amendment (1.12.0)
+
+- `/history` prints the remembered turns; any other single `/word` that is
+  not a command is reported as unknown instead of being sent to the model.
+- `Ctrl+C` while an answer is running cancels only that answer and returns
+  to the prompt (the failed run records nothing in memory); `Ctrl+C` or EOF
+  at the prompt still ends the session.
+- `--memory FILE` swaps the process-local memory for `SQLiteMemory`
+  (ADR 0013) with the same 16-turn bound, so a conversation resumes across
+  runs; the CLI closes the database on exit and reports an unreadable file
+  as a clean error. Still no public-surface change.
+
 ## Consequences
 
 - `pip install nexusagent-runtime && nexusagent chat` is now the zero-config

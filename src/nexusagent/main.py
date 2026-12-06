@@ -1,6 +1,7 @@
 """Command-line entry points: one-shot prompts, the ``tool`` and ``chat`` subcommands."""
 
 import argparse
+import sqlite3
 import sys
 from dataclasses import replace
 
@@ -8,6 +9,7 @@ import nexusagent
 from nexusagent.application import Runtime, create_application_runtime
 from nexusagent.chat import build_chat_runtime, run_chat_repl
 from nexusagent.config import Settings
+from nexusagent.memory import SQLiteMemory
 from nexusagent.provider import ProviderConfigurationError, ProviderError
 from nexusagent.tool_executor import ToolExecutionError
 
@@ -63,12 +65,23 @@ def _run_chat_command(argv: list[str]) -> None:
         action="store_true",
         help="print whole answers instead of streaming word by word",
     )
+    parser.add_argument(
+        "--memory",
+        metavar="FILE",
+        help=(
+            "persist the conversation in a SQLite file and resume it on the next run "
+            "(created if missing)"
+        ),
+    )
     args = parser.parse_args(argv)
 
     try:
-        runtime, label = build_chat_runtime(args.provider)
+        runtime, label = build_chat_runtime(args.provider, memory_path=args.memory)
     except (ValueError, ProviderConfigurationError) as exc:
         print(f"nexusagent: error: {exc}", file=sys.stderr)
+        sys.exit(1)
+    except (sqlite3.Error, OSError) as exc:
+        print(f"nexusagent: error: cannot open memory file {args.memory!r}: {exc}", file=sys.stderr)
         sys.exit(1)
 
     try:
@@ -76,6 +89,9 @@ def _run_chat_command(argv: list[str]) -> None:
     except (ProviderError, ToolExecutionError) as exc:
         print(f"nexusagent: error: {exc}", file=sys.stderr)
         sys.exit(1)
+    finally:
+        if isinstance(runtime.memory, SQLiteMemory):
+            runtime.memory.close()
 
 
 def main() -> None:
@@ -96,7 +112,8 @@ def main() -> None:
             "subcommands:\n"
             "  nexusagent tool list               list the built-in tools\n"
             "  nexusagent tool run NAME INPUT     run a built-in tool\n"
-            "  nexusagent chat                    chat in the terminal (offline by default)"
+            "  nexusagent chat                    chat in the terminal (offline by default)\n"
+            "  nexusagent chat --memory FILE      chat with a conversation saved across runs"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

@@ -17,7 +17,7 @@ import pytest
 from nexusagent.agent import Agent
 from nexusagent.chat import CHAT_MEMORY_TURNS, PS1, build_chat_runtime, run_chat_repl
 from nexusagent.demo_provider import DemoProvider
-from nexusagent.memory import InMemoryMemory
+from nexusagent.memory import InMemoryMemory, SQLiteMemory
 from nexusagent.providers import FakeProvider
 from nexusagent.runtime import Runtime
 
@@ -268,7 +268,10 @@ def run_cli_chat(stdin_text: str, *args: str) -> subprocess.CompletedProcess:
         capture_output=True,
         text=True,
         check=False,
-        env=os.environ.copy(),
+        env={
+            **{key: value for key, value in os.environ.items() if not key.startswith("NEXUS_")},
+            "NEXUS_RETRIES": "0",
+        },
     )
 
 
@@ -292,3 +295,180 @@ def test_cli_chat_unknown_provider_fails_with_a_clear_error():
 
     assert result.returncode == 1
     assert "Unsupported provider" in result.stderr
+
+
+# -- /history, unknown commands, cancelling an answer ----------------------
+
+
+def test_help_lists_history(chat_runtime):
+    runtime, _ = chat_runtime
+    out, _ = run_session(["/help", "/exit"], runtime=runtime)
+
+    assert "/history" in out.text
+
+
+def test_history_shows_the_remembered_turns_oldest_first(chat_runtime):
+    runtime, _ = chat_runtime
+    out, _ = run_session(["my name is Sara", "/history", "/exit"], runtime=runtime)
+
+    history = out.text.split("Nice to meet you, Sara!", 1)[1]
+    assert "user: my name is Sara\nassistant: Nice to meet you, Sara!" in history
+
+
+def test_history_on_a_fresh_session_says_nothing_is_remembered(chat_runtime):
+    runtime, _ = chat_runtime
+    out, _ = run_session(["/history", "/exit"], runtime=runtime)
+
+    assert "nothing remembered yet" in out.text
+
+
+def test_history_without_memory_reports_it():
+    runtime = Runtime(Agent(FakeProvider()))
+    out, _ = run_session(["/history", "/exit"], runtime=runtime)
+
+    assert "no memory is configured" in out.text
+
+
+@pytest.mark.parametrize("typo", ["/hepl", "/exti", "/clear"])
+def test_unknown_commands_are_reported_not_sent_to_the_model(chat_runtime, typo):
+    runtime, _ = chat_runtime
+    provider = runtime.agent.provider
+    assert isinstance(provider, DemoProvider)
+
+    out, _ = run_session([typo, "/exit"], runtime=runtime)
+
+    assert f"unknown command {typo!r}" in out.text
+    assert provider.calls == 0
+    assert len(runtime.memory) == 0  # type: ignore[arg-type]
+
+
+def test_slash_text_with_spaces_is_still_a_prompt(chat_runtime):
+    runtime, _ = chat_runtime
+    provider = runtime.agent.provider
+
+    out, _ = run_session(["/ 2 + 3", "/exit"], runtime=runtime)
+
+    assert "unknown command" not in out.text
+    assert provider.calls >= 1  # type: ignore[attr-defined]
+
+
+def test_ctrl_c_during_an_answer_cancels_only_that_answer():
+    class SlowProvider(FakeProvider):
+        def __init__(self) -> None:
+            self.interrupt_next = True
+
+        def generate(self, prompt: str) -> str:
+            if self.interrupt_next:
+                self.interrupt_next = False
+                raise KeyboardInterrupt
+            return super().generate(prompt)
+
+    memory = InMemoryMemory()
+    runtime = Runtime(Agent(SlowProvider(), memory=memory))
+
+    out, src = run_session(["first question", "second question", "/exit"], runtime=runtime)
+
+    assert "interrupted — answer cancelled" in out.text
+    assert "fake response:" in out.text  # the session continued and answered
+    assert src.index == 3
+    assert [t.text for t in memory.history()] == [
+        "second question",
+        "fake response: second question",
+    ]
+    assert "goodbye" in out.text
+
+
+# -- persistent chat memory (--memory FILE) --------------------------------
+
+
+def test_memory_path_builds_a_persistent_sqlite_memory(tmp_path):
+    runtime, _ = build_chat_runtime(memory_path=tmp_path / "chat.db")
+
+    assert isinstance(runtime.memory, SQLiteMemory)
+
+
+def test_a_persistent_chat_resumes_in_a_new_runtime(tmp_path):
+    db = tmp_path / "chat.db"
+
+    first, _ = build_chat_runtime(memory_path=db)
+    out1, _ = run_session(["my name is Sara", "/exit"], runtime=first)
+    first.memory.close()  # type: ignore[union-attr]
+
+    second, _ = build_chat_runtime(memory_path=db)
+    out2, _ = run_session(["what is my name?", "/exit"], runtime=second)
+
+    assert f"saved in {db}" in out1.text
+    assert "Resuming 2 remembered turns" in out2.text
+    assert "Your name is Sara" in out2.text
+
+
+def test_persistent_memory_respects_the_chat_bound(tmp_path):
+    runtime, _ = build_chat_runtime(memory_path=tmp_path / "chat.db")
+    lines = [f"question {i}" for i in range(CHAT_MEMORY_TURNS)] + ["/exit"]
+
+    run_session(lines, runtime=runtime)
+
+    assert len(runtime.memory) == CHAT_MEMORY_TURNS  # type: ignore[arg-type]
+
+
+def test_cli_chat_memory_flag_persists_across_processes(tmp_path):
+    db = tmp_path / "nested" / "chat.db"
+
+    first = run_cli_chat("my name is Sara\n/exit\n", "--no-stream", "--memory", str(db))
+    second = run_cli_chat("what is my name?\n/exit\n", "--no-stream", "--memory", str(db))
+
+    assert first.returncode == 0, first.stderr
+    assert second.returncode == 0, second.stderr
+    assert "Your name is Sara" in second.stdout
+    assert "Resuming 2 remembered turns" in second.stdout
+
+
+def test_cli_chat_memory_flag_rejects_a_non_database_file_cleanly(tmp_path):
+    bogus = tmp_path / "notes.txt"
+    bogus.write_text("definitely not sqlite " * 64, encoding="utf-8")
+
+    result = run_cli_chat("/exit\n", "--memory", str(bogus))
+
+    assert result.returncode == 1
+    assert "cannot open memory file" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+def test_main_chat_with_memory_closes_the_database_on_exit(tmp_path, monkeypatch, capsys):
+    import io
+    import sys
+
+    from nexusagent.main import main
+
+    db = tmp_path / "chat.db"
+    closed: list[str] = []
+    original_close = SQLiteMemory.close
+
+    def tracking_close(self: SQLiteMemory) -> None:
+        closed.append(self.path)
+        original_close(self)
+
+    monkeypatch.setattr(SQLiteMemory, "close", tracking_close)
+    monkeypatch.setattr(sys, "argv", ["nexusagent", "chat", "--no-stream", "--memory", str(db)])
+    monkeypatch.setattr(sys, "stdin", io.StringIO("/exit\n"))
+
+    main()
+
+    assert closed and closed[0] == str(db)
+    assert "saved in" in capsys.readouterr().out
+
+
+def test_main_chat_with_unreadable_memory_exits_cleanly(tmp_path, monkeypatch, capsys):
+    import sys
+
+    from nexusagent.main import main
+
+    bogus = tmp_path / "notes.txt"
+    bogus.write_bytes(b"definitely not sqlite " * 64)
+    monkeypatch.setattr(sys, "argv", ["nexusagent", "chat", "--memory", str(bogus)])
+
+    with pytest.raises(SystemExit) as exc_info:
+        main()
+
+    assert exc_info.value.code == 1
+    assert "cannot open memory file" in capsys.readouterr().err

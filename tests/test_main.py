@@ -9,10 +9,23 @@ from nexusagent.main import main
 from nexusagent.provider import ProviderConfig
 
 
+def hermetic_env(overrides: dict | None = None) -> dict:
+    """The child-process environment for CLI tests.
+
+    Inherited ``NEXUS_*`` variables are dropped so a developer's shell
+    configuration (a real provider or API key) can never turn these tests
+    into live network calls, and retries default to 0 because the
+    in-process no-backoff fixture cannot reach a child process.
+    """
+    env = {key: value for key, value in os.environ.items() if not key.startswith("NEXUS_")}
+    env["NEXUS_RETRIES"] = "0"
+    if overrides:
+        env.update(overrides)
+    return env
+
+
 def run_cli(*args: str, env: dict | None = None) -> subprocess.CompletedProcess:
-    full_env = os.environ.copy()
-    if env:
-        full_env.update(env)
+    full_env = hermetic_env(env)
 
     return subprocess.run(
         [sys.executable, "-m", "nexusagent", *args],

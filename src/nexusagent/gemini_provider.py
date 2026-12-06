@@ -466,6 +466,12 @@ class GeminiProvider(Provider):
         if not self.config.model or not self.config.model.strip():
             raise ProviderConfigurationError("GeminiProvider requires a configured model")
 
+        if not _is_safe_model_path(self.config.model):
+            raise ProviderConfigurationError(
+                "GeminiProvider model must not contain whitespace, control characters, "
+                "'?', '#', '%' or '.'/'..' path segments"
+            )
+
         if self.config.timeout <= 0:
             raise ProviderConfigurationError("GeminiProvider requires a positive timeout")
 
@@ -476,6 +482,20 @@ class GeminiProvider(Provider):
             raise ProviderConfigurationError(
                 "GeminiProvider requires a positive integer max_tokens"
             )
+
+
+def _is_safe_model_path(model: str) -> bool:
+    """Whether ``model`` can be spliced into the request URL path verbatim.
+
+    Gemini addresses the model in the URL (``.../models/<model>:action``),
+    not the JSON body, so a model id carrying ``?``/``#`` would rewrite the
+    query or fragment, ``%`` would smuggle pre-encoded characters, and
+    ``.``/``..`` segments would walk the path to another resource on the
+    same host. ``/`` stays allowed for gateways that namespace model ids.
+    """
+    if any(char.isspace() or not char.isprintable() or char in "?#%" for char in model):
+        return False
+    return all(segment not in (".", "..") for segment in model.split("/"))
 
 
 def _is_positive_int(value: int) -> bool:

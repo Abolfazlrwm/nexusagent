@@ -172,13 +172,21 @@ class SQLiteMemory(Memory):
 
         self._max_turns = max_turns
         self._conn = sqlite3.connect(self._path)
-        self._conn.execute(
-            "CREATE TABLE IF NOT EXISTS turns ("
-            "id INTEGER PRIMARY KEY, "
-            "role TEXT NOT NULL, "
-            "text TEXT NOT NULL)"
-        )
-        self._conn.commit()
+        try:
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS turns ("
+                "id INTEGER PRIMARY KEY, "
+                "role TEXT NOT NULL, "
+                "text TEXT NOT NULL)"
+            )
+            self._conn.commit()
+        except BaseException:
+            # A file that is not a SQLite database (or is read-only, locked,
+            # ...) fails here. Close the connection before propagating so the
+            # handle is not leaked — on Windows a leaked handle also keeps
+            # the file locked until garbage collection.
+            self._conn.close()
+            raise
 
     @property
     def path(self) -> str:
