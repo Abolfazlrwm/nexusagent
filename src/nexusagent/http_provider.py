@@ -33,6 +33,7 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator, Sequence
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 from nexusagent.provider import (
@@ -85,22 +86,48 @@ _RETRY_BASE_DELAY_SECONDS = 0.5
 _RETRY_MAX_DELAY_SECONDS = 8.0
 
 
+def _now() -> float:
+    """Current wall-clock time; a seam so tests can pin ``Retry-After`` dates."""
+    return time.time()
+
+
+def _parse_retry_after(raw: str) -> float | None:
+    """Return the positive delay a ``Retry-After`` value asks for, if usable.
+
+    RFC 9110 allows two forms: delay-seconds (``"3"``) and an HTTP-date
+    (``"Wed, 21 Oct 2026 07:28:00 GMT"``), which is converted to the time
+    remaining from now. Unparseable, non-finite, zero and past values
+    return ``None`` so the caller falls back to jittered backoff.
+    """
+    text = raw.strip()
+    try:
+        hint = float(text)
+    except ValueError:
+        try:
+            when = parsedate_to_datetime(text)
+        except (TypeError, ValueError, IndexError, OverflowError):
+            return None
+        hint = when.timestamp() - _now()
+
+    if math.isfinite(hint) and hint > 0:
+        return hint
+    return None
+
+
 def _retry_delay(attempt: int, headers: Any = None) -> float:
     """Return how long to wait before retry attempt ``attempt`` (0-based).
 
-    An integer ``Retry-After`` hint wins when present (bounded by the max
-    delay so the worst case stays predictable); otherwise the delay is
-    exponential backoff (0.5s, 1s, 2s, 4s, ... capped at 8s) with full
-    jitter, so concurrent clients do not retry in lockstep.
+    A ``Retry-After`` hint — delay-seconds or HTTP-date — wins when present
+    (bounded by the max delay so the worst case stays predictable);
+    otherwise the delay is exponential backoff (0.5s, 1s, 2s, 4s, ...
+    capped at 8s) with full jitter, so concurrent clients do not retry in
+    lockstep.
     """
     if headers is not None:
         raw = headers.get("Retry-After")
         if raw is not None:
-            try:
-                hint = float(raw)
-            except ValueError:
-                hint = -1.0  # HTTP-date form: out of scope, use backoff
-            if math.isfinite(hint) and hint > 0:
+            hint = _parse_retry_after(str(raw))
+            if hint is not None:
                 return min(hint, _RETRY_MAX_DELAY_SECONDS)
 
     cap = min(_RETRY_BASE_DELAY_SECONDS * (2**attempt), _RETRY_MAX_DELAY_SECONDS)

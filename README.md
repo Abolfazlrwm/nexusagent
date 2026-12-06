@@ -267,8 +267,8 @@ Transient HTTP failures (connection errors, timeouts, and `429`/`5xx`
 statuses) are retried automatically on every HTTP provider, on both the
 request and the streaming paths. Backoff starts at 0.5s, doubles per
 attempt and caps at 8s, with full jitter so concurrent clients do not
-retry in lockstep; an integer `Retry-After` hint from the server wins
-when present (bounded by the same cap). Permanent failures such as
+retry in lockstep; a `Retry-After` hint from the server (seconds or an
+HTTP-date) wins when present (bounded by the same cap). Permanent failures such as
 authentication errors, bad requests and other `4xx` statuses fail fast as
 always, and a
 mid-stream failure is never retried, so streamed fragments never repeat.

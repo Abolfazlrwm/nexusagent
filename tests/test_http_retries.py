@@ -11,6 +11,7 @@ from __future__ import annotations
 import http.client
 import json
 import urllib.error
+from datetime import datetime, timezone
 from email.message import Message
 from unittest.mock import MagicMock, patch
 
@@ -188,6 +189,59 @@ class TestPostJsonRetries:
 
         mock_uniform.assert_called_once_with(0.0, 0.5)
         assert mock_sleep.call_count == 1
+
+    def test_retry_after_http_date_is_honored(self, mock_urlopen, mock_sleep, _mock_uniform):
+        # RFC 9110 HTTP-date form: wait until the given instant (here 5s away).
+        mock_urlopen.side_effect = [
+            make_status_error(429, retry_after="Wed, 21 Oct 2026 07:28:05 GMT"),
+            make_response({"output": "ok"}),
+        ]
+        now = datetime(2026, 10, 21, 7, 28, 0, tzinfo=timezone.utc).timestamp()
+
+        with patch("nexusagent.http_provider._now", return_value=now):
+            post_json(ENDPOINT, {}, HEADERS, 30.0, retries=1)
+
+        assert mock_sleep.call_args.args == (5.0,)
+
+    def test_retry_after_http_date_is_capped(self, mock_urlopen, mock_sleep, _mock_uniform):
+        mock_urlopen.side_effect = [
+            make_status_error(503, retry_after="Wed, 21 Oct 2026 08:00:00 GMT"),
+            make_response({"output": "ok"}),
+        ]
+        now = datetime(2026, 10, 21, 7, 0, 0, tzinfo=timezone.utc).timestamp()
+
+        with patch("nexusagent.http_provider._now", return_value=now):
+            post_json(ENDPOINT, {}, HEADERS, 30.0, retries=1)
+
+        assert mock_sleep.call_args.args == (8.0,)
+
+    @pytest.mark.parametrize("past_or_now", ["Wed, 21 Oct 2026 07:27:00 GMT", "0", "-5"])
+    def test_retry_after_in_the_past_falls_back_to_jitter(
+        self, mock_urlopen, mock_sleep, mock_uniform, past_or_now
+    ):
+        mock_urlopen.side_effect = [
+            make_status_error(429, retry_after=past_or_now),
+            make_response({"output": "ok"}),
+        ]
+        now = datetime(2026, 10, 21, 7, 28, 0, tzinfo=timezone.utc).timestamp()
+
+        with patch("nexusagent.http_provider._now", return_value=now):
+            post_json(ENDPOINT, {}, HEADERS, 30.0, retries=1)
+
+        mock_uniform.assert_called_once_with(0.0, 0.5)
+
+    @pytest.mark.parametrize("garbage", ["Someday, 99 Foo 20xx", "nan", "inf", "   "])
+    def test_malformed_retry_after_falls_back_to_jitter(
+        self, mock_urlopen, mock_sleep, mock_uniform, garbage
+    ):
+        mock_urlopen.side_effect = [
+            make_status_error(429, retry_after=garbage),
+            make_response({"output": "ok"}),
+        ]
+
+        post_json(ENDPOINT, {}, HEADERS, 30.0, retries=1)
+
+        mock_uniform.assert_called_once_with(0.0, 0.5)
 
     def test_backoff_caps_grow_then_capped(self, mock_urlopen, mock_sleep, mock_uniform):
         mock_uniform.side_effect = lambda _lo, hi: hi  # sleep the full cap
