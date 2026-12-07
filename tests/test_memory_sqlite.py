@@ -11,15 +11,18 @@ wiring with a reopened memory.
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import os
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
 
 from nexusagent import (
     Agent,
+    AsyncAgent,
     ConversationTurn,
     InMemoryMemory,
     Memory,
@@ -28,6 +31,7 @@ from nexusagent import (
     TextResponse,
     create_runtime,
 )
+from nexusagent.async_provider import SyncProviderAdapter
 from nexusagent.memory import ASSISTANT_ROLE, USER_ROLE
 
 EXPECTED_TRANSCRIPT = (
@@ -347,3 +351,42 @@ def test_a_non_database_file_raises_and_does_not_leak_the_connection(tmp_path: P
     assert not [w for w in caught if issubclass(w.category, ResourceWarning)]
     bogus.unlink()  # would fail on Windows while a handle is still open
     assert not bogus.exists()
+
+
+@pytest.mark.parametrize("use_async", [False, True], ids=["sync", "async"])
+def test_failed_answer_write_preserves_previous_exchange(tmp_path: Path, use_async: bool) -> None:
+    db = tmp_path / "session.db"
+    with SQLiteMemory(db, max_turns=2) as memory:
+        first = Agent(ScriptedProvider([TextResponse("first answer")]), memory=memory)
+        assert first.run("first prompt").success
+        previous = memory.history()
+        # Simulate a storage failure precisely between writing the two roles.
+        with closing(sqlite3.connect(db)) as observer:
+            observer.execute(
+                "CREATE TRIGGER reject_answer BEFORE INSERT ON turns "
+                "WHEN NEW.role = 'assistant' BEGIN SELECT RAISE(ABORT, 'write failed'); END"
+            )
+            provider = ScriptedProvider([TextResponse("second answer")])
+            with pytest.raises(sqlite3.IntegrityError, match="write failed"):
+                if use_async:
+                    agent = AsyncAgent(SyncProviderAdapter(provider), memory=memory)
+                    asyncio.run(agent.run("second prompt"))
+                else:
+                    Agent(provider, memory=memory).run("second prompt")
+            assert memory.history() == previous
+            assert observer.execute("SELECT text FROM turns ORDER BY id").fetchall() == [
+                (t.text,) for t in previous
+            ]
+            # A failed exchange must not leave a writer lock behind.
+            observer.execute("DROP TRIGGER reject_answer")
+        assert Agent(ScriptedProvider([TextResponse("ok")]), memory=memory).run("retry").success
+    with SQLiteMemory(db) as reopened:
+        assert reopened.history() == (turn(USER_ROLE, "retry"), turn(ASSISTANT_ROLE, "ok"))
+
+
+@pytest.mark.parametrize("cap", [1, 2, 3, 4])
+def test_exchange_eviction_counts_turns_not_pairs(cap: int) -> None:
+    with SQLiteMemory(":memory:", max_turns=cap) as memory:
+        memory.append_exchange("one", "first")
+        memory.append_exchange("two", "second")
+        assert [t.text for t in memory.history()] == ["one", "first", "two", "second"][-cap:]

@@ -97,3 +97,13 @@ SQLite database file. One new public name (36 → 37), additive per ADR
 - The public surface grows to 37 names; `tests/test_public_api.py` and
   this ADR pin it. Nothing else moves, so the 1.0 stability contract
   holds without deprecation.
+
+## Update: exchange-level transactions
+
+Both agents call `Memory.append_exchange(user_text, assistant_text)` after a
+successful answer. The default uses `append()` twice; existing custom backends
+need no change, and can override the hook if they support transactions.
+`SQLiteMemory` inserts both turns and prunes old rows in one transaction.
+A write failure rolls back the entire exchange, including eviction; a second
+connection sees either the previous history or the committed result. The cap
+still counts individual turns, not pairs. There is no schema migration.

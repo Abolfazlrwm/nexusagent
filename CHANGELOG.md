@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A persistent chat now commits the user message, assistant answer and FIFO
+  eviction in one SQLite transaction. An interrupted or failed write no
+  longer leaves a stray prompt or evicts part of the previous conversation.
+
+### Changed
+
+- CI now tests Python 3.13 on Windows alongside the Linux matrix. Tests run
+  with a read-only token; only a successful main build may publish the
+  coverage badge, using a fast-forward push that preserves site updates.
+
 ## [1.12.0] - 2026-12-06
 
 ### Added

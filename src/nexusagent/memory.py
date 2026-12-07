@@ -86,6 +86,17 @@ class Memory(ABC):
     def append(self, turn: ConversationTurn) -> None:
         """Record one completed conversation turn."""
 
+    def append_exchange(self, user_text: str, assistant_text: str) -> None:
+        """Record a successful run. Transactional backends can override this hook.
+
+        The default validates both turns first, then calls the original
+        single-turn API so existing custom backends continue to work.
+        """
+        user = ConversationTurn(USER_ROLE, user_text)
+        assistant = ConversationTurn(ASSISTANT_ROLE, assistant_text)
+        self.append(user)
+        self.append(assistant)
+
     @abstractmethod
     def history(self) -> tuple[ConversationTurn, ...]:
         """Return the remembered turns, oldest first."""
@@ -197,20 +208,32 @@ class SQLiteMemory(Memory):
         if not isinstance(turn, ConversationTurn):
             raise TypeError("turn must be a ConversationTurn")
 
-        self._conn.execute(
-            "INSERT INTO turns (role, text) VALUES (?, ?)",
-            (turn.role, turn.text),
+        self._write_turns((turn,))
+
+    def append_exchange(self, user_text: str, assistant_text: str) -> None:
+        """Commit both turns and any FIFO eviction as one SQLite transaction."""
+        self._write_turns(
+            (
+                ConversationTurn(USER_ROLE, user_text),
+                ConversationTurn(ASSISTANT_ROLE, assistant_text),
+            )
         )
-        self._prune()
-        self._conn.commit()
+
+    def _write_turns(self, turns: Sequence[ConversationTurn]) -> None:
+        with self._conn:
+            self._conn.executemany(
+                "INSERT INTO turns (role, text) VALUES (?, ?)",
+                ((turn.role, turn.text) for turn in turns),
+            )
+            self._prune()
 
     def history(self) -> tuple[ConversationTurn, ...]:
         rows = self._conn.execute("SELECT role, text FROM turns ORDER BY id ASC").fetchall()
         return tuple(ConversationTurn(role=role, text=text) for role, text in rows)
 
     def clear(self) -> None:
-        self._conn.execute("DELETE FROM turns")
-        self._conn.commit()
+        with self._conn:
+            self._conn.execute("DELETE FROM turns")
 
     def close(self) -> None:
         """Close the underlying database connection."""

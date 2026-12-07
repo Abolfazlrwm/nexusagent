@@ -30,15 +30,22 @@ python scripts/check.py   # ruff check + ruff format --check + mypy --strict + p
 Individual checks:
 
 ```bash
-ruff check src tests          # lint
-ruff format --check src tests # formatting
+ruff check .                  # lint, including scripts and examples
+ruff format --check .         # formatting
 mypy                          # strict type check (src/ only)
 pytest -q                     # tests with a coverage report
 ```
 
 The test suite enforces a **coverage floor of 97%** (configured in
-`pyproject.toml`). All of this also runs in CI on Python 3.10–3.14, plus a
-wheel build with a clean-venv smoke test.
+`pyproject.toml`). CI tests Python 3.10–3.14 on Linux and 3.13 on Windows,
+checks lint and types, and installs the built wheel in a clean environment.
+
+To preview the coverage badge after a local test run, use
+`python scripts/update_coverage_badge.py --dry-run`. Rendering the badge
+never pushes to Git. Only after the main-branch checks pass does a separate
+CI job copy the badge to `gh-pages` and push without force. If the site
+changed concurrently, rerun the failed publishing job rather than replacing
+its history.
 
 Optional: install the [pre-commit](https://pre-commit.com/) hooks to run the
 same checks automatically on every commit:

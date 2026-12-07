@@ -595,3 +595,11 @@ def test_tool_result_error_flow_unaffected_by_memory() -> None:
         turn(USER_ROLE, "try the missing tool"),
         turn(ASSISTANT_ROLE, "recovered"),
     )
+
+
+def test_existing_custom_backend_can_record_a_validated_exchange() -> None:
+    memory = _RecordingMemory()
+    memory.append_exchange("hello", "world")
+    with pytest.raises(TypeError):
+        memory.append_exchange("invalid answer", None)  # type: ignore[arg-type]
+    assert memory.history() == (turn(USER_ROLE, "hello"), turn(ASSISTANT_ROLE, "world"))

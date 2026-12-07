@@ -17,13 +17,7 @@ from collections.abc import Callable
 from nexusagent.agent import DEFAULT_MAX_ITERATIONS, AgentResult
 from nexusagent.async_tool_executor import AsyncToolExecutor
 from nexusagent.logging import get_logger
-from nexusagent.memory import (
-    ASSISTANT_ROLE,
-    USER_ROLE,
-    ConversationTurn,
-    Memory,
-    compose_prompt,
-)
+from nexusagent.memory import Memory, compose_prompt
 from nexusagent.provider import (
     AsyncProvider,
     ProviderResponse,
@@ -231,9 +225,8 @@ class AsyncAgent:
         if self.memory is None:
             return
 
-        self.memory.append(ConversationTurn(USER_ROLE, input_text))
-        self.memory.append(ConversationTurn(ASSISTANT_ROLE, output))
-        _logger.debug("memory now holds %d turns", len(self.memory))
+        self.memory.append_exchange(input_text, output)
+        _logger.debug("recorded completed exchange")
 
     def _tool_specs(self) -> tuple[ToolSpec, ...]:
         assert self.tool_registry is not None
