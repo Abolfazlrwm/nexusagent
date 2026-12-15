@@ -30,6 +30,15 @@ print(result.success)  # True
 print(runtime.execute_tool("calculator", "2 + 3"))  # 5
 ```
 
+**Which runtime do I install?** This standalone library is distributed as
+`nexusagent-runtime` and imported as `nexusagent`. The first example runs
+with a fake provider; the echo is a wiring check, not an LLM response.
+[Public API contract](tests/test_public_api.py) · [Coverage policy](pyproject.toml)
+
+Using [NexusHub](https://github.com/Abolfazlrwm/NexusHub) instead? Follow its
+workspace setup in a separate environment. Its local engine uses the same
+import name, but has its own package and version constraints.
+
 ## Why NexusAgent
 
 - **No runtime dependencies** — the whole core is the Python standard library. `pip install nexusagent-runtime` pulls nothing else.
