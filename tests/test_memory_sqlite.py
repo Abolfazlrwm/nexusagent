@@ -175,6 +175,40 @@ def test_eviction_is_persisted_across_reopen(tmp_path: Path) -> None:
     reopened.close()
 
 
+def test_smaller_cap_bounds_reads_before_the_first_write(tmp_path: Path) -> None:
+    db = tmp_path / "history.db"
+    with SQLiteMemory(db, max_turns=4) as original:
+        original.append_exchange("first", "one")
+        original.append_exchange("second", "two")
+
+    with SQLiteMemory(db, max_turns=2) as smaller:
+        assert len(smaller) == 2
+        assert smaller.history() == (turn(USER_ROLE, "second"), turn(ASSISTANT_ROLE, "two"))
+
+    # Merely opening or reading through a smaller window is not an eviction.
+    with SQLiteMemory(db, max_turns=4) as original:
+        assert [item.text for item in original.history()] == ["first", "one", "second", "two"]
+
+
+def test_writing_with_a_smaller_cap_still_persists_eviction(tmp_path: Path) -> None:
+    db = tmp_path / "history.db"
+    with SQLiteMemory(db, max_turns=4) as original:
+        original.append_exchange("first", "one")
+        original.append_exchange("second", "two")
+
+    with SQLiteMemory(db, max_turns=2) as smaller:
+        smaller.append(turn(USER_ROLE, "third"))
+
+    with SQLiteMemory(db, max_turns=4) as reopened:
+        assert [item.text for item in reopened.history()] == ["two", "third"]
+
+
+def test_large_python_integer_cap_does_not_overflow_sqlite() -> None:
+    with SQLiteMemory(":memory:", max_turns=10**30) as memory:
+        memory.append(turn(USER_ROLE, "one"))
+        assert memory.history() == (turn(USER_ROLE, "one"),)
+
+
 def test_cap_of_one_keeps_only_the_latest_turn(tmp_path: Path) -> None:
     memory = SQLiteMemory(tmp_path / "m.db", max_turns=1)
     memory.append(turn(USER_ROLE, "old"))

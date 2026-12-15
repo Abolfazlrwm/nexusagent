@@ -159,7 +159,10 @@ class SQLiteMemory(Memory):
     (default :data:`DEFAULT_MAX_TURNS`, validated the same way) caps the
     stored turns and the *oldest rows are deleted* when the cap is
     exceeded — the eviction itself is persisted. Every mutation commits
-    immediately. One ``sqlite3`` connection is opened for the lifetime of
+    immediately. Reopening with a smaller cap limits the first read without
+    deleting turns until the next append.
+
+    One ``sqlite3`` connection is opened for the lifetime of
     the instance; the runtime never accesses it concurrently and the
     instance is not thread-safe. Call :meth:`close` — or use the instance
     as a context manager — when done; further use of a closed instance
@@ -228,8 +231,13 @@ class SQLiteMemory(Memory):
             self._prune()
 
     def history(self) -> tuple[ConversationTurn, ...]:
-        rows = self._conn.execute("SELECT role, text FROM turns ORDER BY id ASC").fetchall()
-        return tuple(ConversationTurn(role=role, text=text) for role, text in rows)
+        # An existing file may have been written with a wider window. Bound
+        # the read in SQL, but leave persistent eviction to the next write.
+        limit = min(self._max_turns, (1 << 63) - 1)  # SQLite binds signed 64-bit integers
+        rows = self._conn.execute(
+            "SELECT role, text FROM turns ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+        return tuple(ConversationTurn(role=role, text=text) for role, text in reversed(rows))
 
     def clear(self) -> None:
         with self._conn:
