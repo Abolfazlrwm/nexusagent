@@ -55,9 +55,17 @@ Two cross-feature behaviors are pinned:
   then the final complete `TextResponse`. Tool-call answers surface as the
   single final event — a tool request is not streamable text.
 
-Name memory works across runs without native-history opt-in (ADR 0014): the
-remembered name is recovered from the composed transcript, most recent mention
-winning — exactly what a `supports_native_history=False` provider sees.
+**Update: structured name memory.** The demo provider now opts into ADR 0014.
+Read the most recent explicit introduction from a `user` turn only, both
+when streaming and when returning the complete answer. A role label inside
+an assistant example is text, not a new user turn. Nothing is stored on the
+provider; clearing or evicting the turn also removes its name. Direct calls
+with a legacy composed transcript still accept the old text format.
+
+The English and Persian introduction patterns cover one given name, not
+arbitrary full names. Localized calculator characters are converted only for
+expression matching, never when storing the prompt. Concatenating the demo
+stream's deltas yields exactly the final text, without an extra space.
 
 ## Consequences
 

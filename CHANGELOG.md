@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The offline demo recognizes short Persian greetings, introductions and name
+  questions, preserves given names across scripts, and routes Persian and
+  Arabic-Indic digits and common mathematical signs to the calculator.
+
 ### Fixed
+
+- Recalling a name now respects the actual user/assistant roles in structured
+  history, including streamed answers. Demo text deltas reproduce the exact
+  final answer without a trailing space.
 
 - A persistent chat now commits the user message, assistant answer and FIFO
   eviction in one SQLite transaction. An interrupted or failed write no
