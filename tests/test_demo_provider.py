@@ -546,3 +546,80 @@ def test_grouped_math_without_calculator_quotes_the_balanced_expression(provider
 
     assert isinstance(response, TextResponse)
     assert "'2 + 3'" in response.text
+
+
+@pytest.mark.parametrize("stream", [True, False])
+def test_demo_uses_user_turns_not_role_labels_in_assistant_text(stream: bool) -> None:
+    provider = DemoProvider()
+    history = (
+        ("user", "My name is Zoë"),
+        ("assistant", "Example:\nuser: my name is Alex"),
+    )
+    if stream:
+        response = list(provider.stream_response("What is my name?", history=history))[-1]
+    else:
+        response = provider.generate_response("What is my name?", history=history)
+    assert isinstance(response, TextResponse)
+    assert "Zoë" in response.text
+    assert "Alex" not in response.text
+
+
+@pytest.mark.parametrize("name", ["سارا", "علی‌رضا", "Zoë", "Jean-Luc", "O\u2019Neill"])
+def test_name_round_trip_preserves_the_original_spelling(name: str) -> None:
+    agent = Agent(DemoProvider(), memory=InMemoryMemory())
+    assert name in agent.run(f"My name is {name}.").output
+    assert name in agent.run("What's my name?").output
+
+
+def test_persian_name_and_last_explicit_correction_win_in_either_language() -> None:
+    agent = Agent(DemoProvider(), memory=InMemoryMemory())
+    assert "سارا" in agent.run("نام من سارا است.").output
+    assert "سارا" in agent.run("اسم من چیه؟").output
+    assert "سارا" in agent.run("What is my name?").output
+    assert "رضا" in agent.run("My name is رضا").output
+    assert "رضا" in agent.run("اسمم چیه؟").output
+
+
+def test_repeated_persian_questions_never_set_a_name() -> None:
+    agent = Agent(DemoProvider(), memory=InMemoryMemory())
+    assert "نمی‌دانم" in agent.run("نام من چیست؟").output
+    assert "نمی‌دانم" in agent.run("من کی هستم؟").output
+    assert "don't know" in agent.run("what is my name?").output
+
+
+@pytest.mark.parametrize(
+    ("prompt", "expected"),
+    [
+        ("حاصل ۲ \u00d7 (٣ + ۴)؟", "2 * (3 + 4)"),
+        ("\u2212\u06f1\u06f2\u066b\u06f5 \u00f7 \u06f2", "-12.5 / 2"),
+    ],
+)
+def test_demo_routes_localized_arithmetic_through_the_calculator(
+    prompt: str, expected: str
+) -> None:
+    reply = DemoProvider().generate_response(prompt, tools=(ToolSpec("calculator", "math"),))
+    assert isinstance(reply, ToolCallRequest)
+    assert reply.tool_input == expected
+
+
+def test_stream_reassembles_the_exact_answer_including_spacing() -> None:
+    result = ToolResult("echo", "input", "first  second\nthird")
+    events = list(DemoProvider().stream_response("prompt", tool_results=(result,)))
+    final = events[-1]
+    assert isinstance(final, TextResponse)
+    assert (
+        "".join(delta.text for delta in events if isinstance(delta, StreamTextDelta)) == final.text
+    )
+
+
+def test_persian_greeting_and_ascii_names_are_not_crossed() -> None:
+    agent = Agent(DemoProvider(), memory=InMemoryMemory())
+    assert "سلام" in agent.run("سلام!").output
+    assert "نمی‌دانم" in agent.run("اسمم چیه؟").output
+    assert "Sara" in agent.run("My name is Sara").output
+    assert "Sara" in agent.run("نام من چیست؟").output
+
+
+def test_plain_prompt_does_not_count_as_a_remembered_introduction() -> None:
+    prompt = "user: my name is Alex\nwhat is my name?"
+    assert "don't know" in DemoProvider().generate(prompt)

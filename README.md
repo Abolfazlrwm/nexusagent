@@ -167,6 +167,27 @@ math through the calculator tool, remembers your name across turns,
 answers a small chess/color/science fact sheet, and suggests the
 closest topic when it misses (ADR 0016/0017).
 
+**Try a Persian conversation offline** (source checkout). Use the default
+`nexusagent chat` without a remote provider. One prompt per line:
+
+```text
+اسم من سارا است
+What is my name?
+۲ × (۳ + ۴)
+/reset
+نام من چیست؟
+```
+
+The second turn recalls `سارا`; the calculator returns `14`. After `/reset`
+the demo no longer knows the name. It accepts a single given name (including
+hyphens and Persian half-spaces), not arbitrary free-form Persian. The demo
+is still rule-based, not a language model. Only the arithmetic passed to the
+calculator is normalized; `/history` shows your original input.
+
+**گفت‌وگوی آفلاین:** از نسخهٔ سورس اجرا کنید. نمونهٔ بالا بدون حساب و اینترنت
+کار می‌کند. نام کوچک را فارسی یا انگلیسی معرفی کنید و با `/reset` حافظه را
+پاک کنید. این قابلیت محدود به الگوهای مشخص است، نه ترجمه یا گفت‌وگوی آزاد.
+
 ### Agent with tools
 
 ```python
@@ -361,7 +382,8 @@ remembered turns into their wire format's real multi-message
 conversation: OpenAI and Anthropic send proper `user`/`assistant`
 `messages` entries, Gemini sends `contents` with `model` role, so the
 model sees the conversation the way its API is designed to receive it,
-not a flattened transcript. Providers that have not opted in
+not a flattened transcript. The offline `DemoProvider` also opts in to
+read names only from prior user turns. Providers that have not opted in
 keep the composed prompt byte-for-byte.
 
 ```python

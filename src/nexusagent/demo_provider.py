@@ -22,9 +22,9 @@ What it does:
   something on the sheets is named back (``"what color is the skys?"``
   suggests the sky), so a miss teaches the visitor what to ask next.
 - **Name memory** works across runs: ``"my name is Sara"`` now, ``"what
-  is my name?"`` later — the remembered name is recovered from the
-  composed transcript (the provider has not opted into native history
-  threading, ADR 0014, so memory arrives composed into the prompt).
+  is my name?"`` later. Structured history (ADR 0014) keeps user turns
+  separate from assistant examples. Short Persian introductions and name
+  questions work too; this is not a general translation model.
 - **Everything else** gets a fallback that says what this provider is,
   what it can do, and which real providers to wire next.
 
@@ -58,8 +58,15 @@ from nexusagent.provider import (
 # ``(2 + 3) * 4`` are captured whole instead of just their first group.
 _OPERAND = r"(?:[-+]?\s*\(\s*)*-?\d+(?:\.\d+)?(?:\s*\))*"
 _MATH = re.compile(rf"({_OPERAND}(?:\s*[+\-*/]\s*{_OPERAND})+)")
-_NAME = re.compile(r"\bmy name is ([A-Za-z]+)\b", re.IGNORECASE)
-_REMEMBERED_NAME = re.compile(r"\buser:.*?\bmy name is ([A-Za-z]+)\b", re.IGNORECASE)
+# Normalize the decimal separator and times, division and minus signs for math only.
+# Names and stored user turns keep their original spelling.
+_MATH_GLYPHS = str.maketrans(
+    "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩\u066b\u00d7\u00f7\u2212", "01234567890123456789.*/-"
+)
+_GIVEN_NAME = r"[^\W\d_]+(?:[-'\u2019\u200c][^\W\d_]+)*"
+_NAME = re.compile(rf"\bmy name is\s+({_GIVEN_NAME})\b", re.IGNORECASE)
+_NAME_FA = re.compile(rf"(?:^|\s)(?:نام من|اسم من|اسمم)\s+({_GIVEN_NAME})(?:\s+است)?[.!،\s]*$")
+_WHO_FA = re.compile(r"(?:^|\s)(?:(?:اسم من|نام من|اسمم) (?:چیه|چیست|چی هست)|من کی هستم)[؟?!.\s]*$")
 _WHO = re.compile(r"what(?:'s| is) my name|who am i\b", re.IGNORECASE)
 _GREETING = re.compile(r"^\s*(?:hi|hello|hey)\b", re.IGNORECASE)
 _IDENTITY = re.compile(r"who are you|what are you|introduce yourself", re.IGNORECASE)
@@ -482,6 +489,35 @@ def _last_line(prompt: str) -> str:
     return stripped.splitlines()[-1].strip()
 
 
+def _introduction(text: str) -> str | None:
+    """Match one given name, not a question about the previous name."""
+    if _WHO_FA.search(text) or _WHO.search(text):
+        return None
+    match = _NAME.search(text) or _NAME_FA.search(text)
+    return match.group(1) if match else None
+
+
+def _remembered_name(prompt: str, history: Sequence[tuple[str, str]]) -> str | None:
+    """Read only user turns, newest first, without retaining provider state."""
+    if history:
+        for role, message in reversed(history):
+            if role == "user" and (name := _introduction(_last_line(message))):
+                return name
+        return None
+
+    # Compatibility for direct callers passing the pre-ADR-0014 text transcript.
+    # A plain prompt with a quoted role label is not a transcript.
+    if prompt.startswith(("Previous conversation (oldest first):\n", "transcript:\n")):
+        for marker in ("\n\nRespond to this new user message:\n", "\n\nNew message:\n"):
+            earlier, separator, _ = prompt.rpartition(marker)
+            if separator:
+                for line in reversed(earlier.splitlines()):
+                    if line.startswith("user: ") and (name := _introduction(line[6:])):
+                        return name
+                break
+    return None
+
+
 def _balance(expression: str) -> str:
     """Trim parentheses the surrounding prose left unmatched.
 
@@ -508,6 +544,8 @@ class DemoProvider(Provider):
     loop, and ``stream_response()`` yielding word-by-word deltas before
     the final answer. Every call is counted in ``calls``.
     """
+
+    supports_native_history = True
 
     def __init__(self) -> None:
         self.calls = 0
@@ -556,9 +594,8 @@ class DemoProvider(Provider):
         math request with a ``calculator`` tool advertised produces a
         :class:`~nexusagent.provider.ToolCallRequest` (the loop takes
         over); otherwise the fact sheet or the fallback answer in text.
-        ``history`` is accepted for the Provider contract (ADR 0014) and
-        goes unused: this provider has not opted into native history
-        threading, so remembered turns arrive composed into ``prompt``.
+        ``history`` supplies remembered user and assistant turns (ADR 0014).
+        Only earlier user introductions can supply a remembered name.
         """
         self.calls += 1
 
@@ -567,9 +604,10 @@ class DemoProvider(Provider):
 
         text = _last_line(prompt)
 
-        match = _MATH.search(text)
+        arithmetic = text.translate(_MATH_GLYPHS)
+        match = _MATH.search(arithmetic)
         if match and any(t.name == "calculator" for t in tools):
-            expression = text if _MATH.fullmatch(text) else _balance(match.group(0))
+            expression = arithmetic if _MATH.fullmatch(arithmetic) else _balance(match.group(0))
             return ToolCallRequest("calculator", expression)
         if match:
             return TextResponse(
@@ -585,16 +623,23 @@ class DemoProvider(Provider):
         if knowledge is not None:
             return TextResponse(knowledge)
 
-        remembered = _REMEMBERED_NAME.findall(prompt)
-        if _WHO.search(text) and remembered:
-            return TextResponse(f"Your name is {remembered[-1]} — remembered from an earlier run.")
+        if _WHO_FA.search(text):
+            name = _remembered_name(prompt, history)
+            return TextResponse(f"اسم شما {name} است." if name else "هنوز اسمتان را نمی‌دانم.")
         if _WHO.search(text):
+            name = _remembered_name(prompt, history)
+            if name:
+                return TextResponse(f"Your name is {name} — remembered from an earlier run.")
             return TextResponse("I don't know your name yet — tell me first.")
 
-        name = _NAME.search(text)
+        name = _introduction(text)
         if name:
-            return TextResponse(f"Nice to meet you, {name.group(1)}! I'll remember your name.")
+            if _NAME_FA.search(text):
+                return TextResponse(f"از آشنایی با شما خوشحالم، {name}!")
+            return TextResponse(f"Nice to meet you, {name}! I'll remember your name.")
 
+        if text.strip(" !.،") == "سلام":
+            return TextResponse("سلام! مثلاً بنویسید «اسم من سارا است» یا یک عبارت حسابی بفرستید.")
         if _GREETING.match(text):
             return TextResponse(_GREETING_REPLY)
         if _IDENTITY.search(text):
@@ -635,14 +680,16 @@ class DemoProvider(Provider):
         """Stream the answer word by word (ADR 0009), offline.
 
         Yields one :class:`~nexusagent.provider.StreamTextDelta` per
-        whitespace-separated word (each carrying its trailing space),
+        word with its original whitespace (no extra trailing space),
         then the final complete ``TextResponse``. Tool-call answers are
         not streamable; they surface as the single final event.
         """
-        response = self.generate_response(prompt, tools=tools, tool_results=tool_results)
+        response = self.generate_response(
+            prompt, tools=tools, tool_results=tool_results, history=history
+        )
         if isinstance(response, TextResponse):
-            for word in response.text.split(" "):
-                yield StreamTextDelta(word + " ")
+            for part in re.finditer(r"\S+\s*|\s+", response.text):
+                yield StreamTextDelta(part.group())
         yield response
 
     # -- helpers -----------------------------------------------------------

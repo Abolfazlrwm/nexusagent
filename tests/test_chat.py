@@ -472,3 +472,19 @@ def test_main_chat_with_unreadable_memory_exits_cleanly(tmp_path, monkeypatch, c
 
     assert exc_info.value.code == 1
     assert "cannot open memory file" in capsys.readouterr().err
+
+
+def test_offline_persian_chat_streams_resumes_and_resets(tmp_path):
+    path = tmp_path / "persian.db"
+    first, _ = build_chat_runtime(memory_path=path)
+    assert isinstance(first.memory, SQLiteMemory)
+    with first.memory:
+        out, _ = run_session(["اسم من نازنین است", "۲ \u00d7 (۳ + ۴)", "/exit"], runtime=first)
+        assert "نازنین" in out.text and "equals 14." in out.text
+
+    second, _ = build_chat_runtime(memory_path=path)
+    assert isinstance(second.memory, SQLiteMemory)
+    with second.memory:
+        resumed, _ = run_session(["اسم من چیه؟", "/reset", "اسم من چیه؟", "/exit"], runtime=second)
+        assert "نازنین" in resumed.text and "نمی‌دانم" in resumed.text
+        assert "نازنین" not in str(second.memory.history())
