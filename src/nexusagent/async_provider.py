@@ -73,10 +73,10 @@ class SyncProviderAdapter(AsyncProvider):
             )
             return response
 
-        response = await asyncio.to_thread(
+        plain_response: ProviderResponse = await asyncio.to_thread(
             generate_response, prompt, tools=tools, tool_results=tool_results
         )
-        return response
+        return plain_response
 
     async def stream_response(
         self,
