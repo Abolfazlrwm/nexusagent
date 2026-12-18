@@ -204,8 +204,12 @@ class Agent:
             )
             return response
 
-        response = generate_response(input_text, tools=tools, tool_results=tool_results)
-        return response
+        # The provider is duck-typed (getattr), so annotate the result instead of
+        # returning an inferred Any.
+        plain_response: ProviderResponse = generate_response(
+            input_text, tools=tools, tool_results=tool_results
+        )
+        return plain_response
 
     def _stream_provider_response(
         self,
